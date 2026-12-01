@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Activity, Heart, History as HistoryIcon, LogOut } from 'lucide-react';
+import { LayoutDashboard, Activity, Heart, History as HistoryIcon, LogOut, Sun, Moon } from 'lucide-react';
+import { useTheme } from '../context/ThemeContext';
 
 const navItems = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -10,6 +11,7 @@ const navItems = [
 
 function Sidebar() {
   const navigate = useNavigate();
+  const { dark, toggle } = useTheme();
   const user = JSON.parse(localStorage.getItem('user'));
   const initials = (user?.name || 'U').trim().charAt(0).toUpperCase();
 
@@ -29,10 +31,22 @@ function Sidebar() {
                backgroundSize: '22px 22px',
              }} />
 
-        <div className="relative z-10 px-6 py-7">
+        <div className="relative z-10 px-6 py-7 flex items-center justify-between">
           <h1 className="font-display text-xl font-semibold text-white tracking-tight">
             Vital<span className="text-vital-coral">Check</span>
           </h1>
+          {/* Dark mode toggle */}
+          <button
+            onClick={toggle}
+            title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center
+                       transition-all border border-white/10 text-white/70 hover:text-white"
+          >
+            {dark
+              ? <Sun size={15} className="text-vital-teal" />
+              : <Moon size={15} />
+            }
+          </button>
         </div>
 
         <nav className="relative z-10 flex-1 px-3 space-y-1">
@@ -91,6 +105,15 @@ function Sidebar() {
             {label.split(' ')[0]}
           </NavLink>
         ))}
+        {/* Mobile dark mode toggle */}
+        <button
+          onClick={toggle}
+          className="flex flex-col items-center gap-1 px-3 py-1.5 text-white/50 font-body text-[10px] font-medium
+                     hover:text-vital-teal transition-colors"
+        >
+          {dark ? <Sun size={20} /> : <Moon size={20} />}
+          {dark ? 'Light' : 'Dark'}
+        </button>
         <button onClick={handleLogout} className="flex flex-col items-center gap-1 px-3 py-1.5 text-white/50 font-body text-[10px] font-medium">
           <LogOut size={20} />
           Logout
@@ -100,4 +123,4 @@ function Sidebar() {
   );
 }
 
-export default Sidebar;
+export default Sidebar;

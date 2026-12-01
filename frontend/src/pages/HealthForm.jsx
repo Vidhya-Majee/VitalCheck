@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Activity, ArrowLeft, Weight, Droplet, Cigarette, Dumbbell, HeartPulse, CalendarClock, Loader2 } from 'lucide-react';
 import api from '../api/axiosInstance';
@@ -11,6 +11,7 @@ function HealthForm() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState(1);
 
   const [formData, setFormData] = useState({
     HighBP: 0, HighChol: 0, CholCheck: 1, BMI: 25, Smoker: 0,
@@ -19,6 +20,8 @@ function HealthForm() {
     GenHlth: 2, MentHlth: 0, PhysHlth: 0, DiffWalk: 0, Sex: 1,
     Age: 5, Education: 4, Income: 5,
   });
+
+  useEffect(() => { document.title = 'VitalCheck — Diabetes Risk Check'; }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -34,7 +37,7 @@ function HealthForm() {
         diseaseType: 'diabetes',
         inputData: formData,
       });
-      navigate('/result', { state: { result: res.data.result } });
+      navigate('/result', { state: { result: res.data.result, inputData: formData, diseaseType: 'diabetes' } });
     } catch (err) {
       setError(err.response?.data?.error || 'Something went wrong');
     } finally {
@@ -75,52 +78,105 @@ function HealthForm() {
                 </p>
               </div>
 
-              <form onSubmit={handleSubmit} className="p-7 space-y-8">
-                <div>
-                  <p className="font-body text-xs font-semibold uppercase tracking-wide text-vital-ink/40 mb-4">
-                    Body & Vitals
-                  </p>
-                  <div className="space-y-5">
-                    <NumberField
-                      label="BMI (Body Mass Index)"
-                      name="BMI"
-                      value={formData.BMI}
-                      onChange={handleChange}
-                      icon={Weight}
-                      hint="18.5–24.9 is normal, 25–29.9 overweight, 30+ obese"
-                    />
-                    <NumberField
-                      label="General Health"
-                      name="GenHlth"
-                      value={formData.GenHlth}
-                      onChange={handleChange}
-                      min={1} max={5}
-                      icon={HeartPulse}
-                      hint="1 = Excellent, 5 = Poor"
-                    />
-                    <NumberField
-                      label="Age Bracket"
-                      name="Age"
-                      value={formData.Age}
-                      onChange={handleChange}
-                      min={1} max={13}
-                      icon={CalendarClock}
-                      hint="1 = 18–24, 5 = 38–42, 9 = 58–62, 13 = 80+"
-                    />
-                  </div>
+              {/* Stepper */}
+              <div className="px-7 py-4 border-b border-vital-ink/5">
+                <div className="flex items-center justify-between mb-3">
+                  {['Body & Vitals', 'Lifestyle', 'Medical History'].map((label, i) => (
+                    <div key={label} className="flex items-center gap-2">
+                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold
+                        ${step > i + 1 ? 'bg-vital-teal text-white' : step === i + 1 ? 'bg-vital-deep text-white' : 'bg-vital-ink/10 text-vital-ink/40'}`}>
+                        {step > i + 1 ? '✓' : i + 1}
+                      </div>
+                      <span className={`font-body text-xs hidden sm:inline ${step === i + 1 ? 'text-vital-ink font-semibold' : 'text-vital-ink/40'}`}>
+                        {label}
+                      </span>
+                    </div>
+                  ))}
                 </div>
+                <div className="w-full bg-vital-ink/5 rounded-full h-1.5">
+                  <div className="bg-vital-teal h-1.5 rounded-full transition-all duration-500" style={{ width: `${(step / 3) * 100}%` }} />
+                </div>
+              </div>
 
-                <div>
-                  <p className="font-body text-xs font-semibold uppercase tracking-wide text-vital-ink/40 mb-4">
-                    Lifestyle & Medical History
-                  </p>
-                  <div className="grid sm:grid-cols-2 gap-5">
-                    <YesNoToggle label="High Blood Pressure?" name="HighBP" value={formData.HighBP} onChange={handleChange} icon={Droplet} />
-                    <YesNoToggle label="High Cholesterol?" name="HighChol" value={formData.HighChol} onChange={handleChange} icon={Droplet} />
-                    <YesNoToggle label="Smoker?" name="Smoker" value={formData.Smoker} onChange={handleChange} icon={Cigarette} />
-                    <YesNoToggle label="Physically Active?" name="PhysActivity" value={formData.PhysActivity} onChange={handleChange} icon={Dumbbell} />
+              <form onSubmit={handleSubmit} className="p-7 space-y-8">
+                {/* Step 1: Body & Vitals */}
+                {step === 1 && (
+                  <div>
+                    <p className="font-body text-xs font-semibold uppercase tracking-wide text-vital-ink/40 mb-4">
+                      Body & Vitals
+                    </p>
+                    <div className="space-y-5">
+                      <NumberField
+                        label="BMI (Body Mass Index)"
+                        name="BMI"
+                        value={formData.BMI}
+                        onChange={handleChange}
+                        icon={Weight}
+                        hint="18.5–24.9 is normal, 25–29.9 overweight, 30+ obese"
+                      />
+                      <NumberField
+                        label="General Health"
+                        name="GenHlth"
+                        value={formData.GenHlth}
+                        onChange={handleChange}
+                        min={1} max={5}
+                        icon={HeartPulse}
+                        hint="1 = Excellent, 5 = Poor"
+                      />
+                      <NumberField
+                        label="Age Bracket"
+                        name="Age"
+                        value={formData.Age}
+                        onChange={handleChange}
+                        min={1} max={13}
+                        icon={CalendarClock}
+                        hint="1 = 18–24, 5 = 38–42, 9 = 58–62, 13 = 80+"
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
+
+                {/* Step 2: Lifestyle */}
+                {step === 2 && (
+                  <div>
+                    <p className="font-body text-xs font-semibold uppercase tracking-wide text-vital-ink/40 mb-4">
+                      Lifestyle
+                    </p>
+                    <div className="grid sm:grid-cols-2 gap-5">
+                      <YesNoToggle label="Smoker?" name="Smoker" value={formData.Smoker} onChange={handleChange} icon={Cigarette} />
+                      <YesNoToggle label="Physically Active?" name="PhysActivity" value={formData.PhysActivity} onChange={handleChange} icon={Dumbbell} />
+                      <YesNoToggle label="Eat Fruits Daily?" name="Fruits" value={formData.Fruits} onChange={handleChange} />
+                      <YesNoToggle label="Eat Veggies Daily?" name="Veggies" value={formData.Veggies} onChange={handleChange} />
+                      <YesNoToggle label="Heavy Alcohol Consumption?" name="HvyAlcoholConsump" value={formData.HvyAlcoholConsump} onChange={handleChange} />
+                    </div>
+                  </div>
+                )}
+
+                {/* Step 3: Medical History */}
+                {step === 3 && (
+                  <div>
+                    <p className="font-body text-xs font-semibold uppercase tracking-wide text-vital-ink/40 mb-4">
+                      Medical History
+                    </p>
+                    <div className="grid sm:grid-cols-2 gap-5">
+                      <YesNoToggle label="High Blood Pressure?" name="HighBP" value={formData.HighBP} onChange={handleChange} icon={Droplet} />
+                      <YesNoToggle label="High Cholesterol?" name="HighChol" value={formData.HighChol} onChange={handleChange} icon={Droplet} />
+                      <YesNoToggle label="Cholesterol Check (past 5 yrs)?" name="CholCheck" value={formData.CholCheck} onChange={handleChange} />
+                      <YesNoToggle label="Had a Stroke?" name="Stroke" value={formData.Stroke} onChange={handleChange} />
+                      <YesNoToggle label="Heart Disease or Attack?" name="HeartDiseaseorAttack" value={formData.HeartDiseaseorAttack} onChange={handleChange} icon={HeartPulse} />
+                      <YesNoToggle label="Difficulty Walking?" name="DiffWalk" value={formData.DiffWalk} onChange={handleChange} />
+                      <YesNoToggle label="Any Healthcare Coverage?" name="AnyHealthcare" value={formData.AnyHealthcare} onChange={handleChange} />
+                      <YesNoToggle label="Cost Barrier to Doctor?" name="NoDocbcCost" value={formData.NoDocbcCost} onChange={handleChange} />
+                    </div>
+                    <div className="space-y-5 mt-5">
+                      <NumberField label="Mental Health (bad days/month)" name="MentHlth" value={formData.MentHlth} onChange={handleChange} min={0} max={30} hint="0–30 days" />
+                      <NumberField label="Physical Health (bad days/month)" name="PhysHlth" value={formData.PhysHlth} onChange={handleChange} min={0} max={30} hint="0–30 days" />
+                      <NumberField label="Sex" name="Sex" value={formData.Sex} onChange={handleChange} min={0} max={1} hint="0 = Female, 1 = Male" />
+                      <NumberField label="Education Level" name="Education" value={formData.Education} onChange={handleChange} min={1} max={6} hint="1 = Never attended, 6 = College graduate" />
+                      <NumberField label="Income Level" name="Income" value={formData.Income} onChange={handleChange} min={1} max={8} hint="1 = Lowest, 8 = Highest" />
+                    </div>
+                  </div>
+                )}
 
                 {error && (
                   <div className="bg-vital-red/10 border border-vital-red/20 rounded-xl px-4 py-3">
@@ -128,23 +184,39 @@ function HealthForm() {
                   </div>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="w-full flex items-center justify-center gap-2 bg-vital-teal text-white font-body font-medium py-3.5 rounded-xl
-                             shadow-lg shadow-vital-teal/25 hover:bg-vital-teal/90 hover:shadow-xl
-                             active:scale-[0.98] transition-all duration-200
-                             disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  {loading ? (
-                    <>
-                      <Loader2 size={18} className="animate-spin" />
-                      Analyzing your data...
-                    </>
-                  ) : (
-                    'Check My Risk'
+                {/* Navigation buttons */}
+                <div className="flex gap-3">
+                  {step > 1 && (
+                    <button type="button" onClick={() => setStep(step - 1)}
+                      className="flex-1 py-3.5 rounded-xl font-body font-medium border-2 border-vital-ink/10 text-vital-ink/60 hover:border-vital-ink/20 transition-all">
+                      Back
+                    </button>
                   )}
-                </button>
+                  {step < 3 ? (
+                    <button type="button" onClick={() => setStep(step + 1)}
+                      className="flex-1 py-3.5 rounded-xl font-body font-medium bg-vital-teal text-white shadow-lg shadow-vital-teal/25 hover:bg-vital-teal/90 transition-all">
+                      Next
+                    </button>
+                  ) : (
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="flex-1 flex items-center justify-center gap-2 bg-vital-teal text-white font-body font-medium py-3.5 rounded-xl
+                                 shadow-lg shadow-vital-teal/25 hover:bg-vital-teal/90 hover:shadow-xl
+                                 active:scale-[0.98] transition-all duration-200
+                                 disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      {loading ? (
+                        <>
+                          <Loader2 size={18} className="animate-spin" />
+                          Analyzing your data...
+                        </>
+                      ) : (
+                        'Check My Risk'
+                      )}
+                    </button>
+                  )}
+                </div>
               </form>
             </div>
 

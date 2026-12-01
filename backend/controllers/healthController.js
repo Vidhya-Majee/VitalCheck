@@ -17,7 +17,7 @@ exports.submitHealthData = async (req, res) => {
     const flaskUrl = `${process.env.FLASK_API_URL}/predict/${diseaseType}`;
     const flaskResponse = await axios.post(flaskUrl, inputData);
 
-    const { prediction, probability, category } = flaskResponse.data;
+    const { prediction, probability, category, featureImportance } = flaskResponse.data;
 
     // Save the result linked to the logged-in user
     const record = new HealthRecord({
@@ -32,7 +32,7 @@ exports.submitHealthData = async (req, res) => {
 
     res.status(201).json({
       message: 'Prediction saved successfully',
-      result: { prediction, probability, category },
+      result: { prediction, probability, category, featureImportance },
     });
   } catch (err) {
     if (err.response) {

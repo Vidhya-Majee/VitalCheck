@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Mail, Lock, User, Shield, Sparkles, Activity } from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../api/axiosInstance';
 import PulseLine from '../components/PulseLine';
 
@@ -20,9 +21,12 @@ function Signup() {
       const res = await api.post('/auth/signup', { name, email, password });
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
+      toast.success('Account created! Welcome to VitalCheck ✨');
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong');
+      const msg = err.response?.data?.error || 'Something went wrong';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }

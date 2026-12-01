@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { Mail, Lock, Activity, Heart, TrendingUp } from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../api/axiosInstance';
 import PulseLine from '../components/PulseLine';
 
@@ -19,9 +20,12 @@ function Login() {
       const res = await api.post('/auth/login', { email, password });
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
+      toast.success('Welcome back! 👋');
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.error || 'Something went wrong');
+      const msg = err.response?.data?.error || 'Something went wrong';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
@@ -62,25 +66,25 @@ function Login() {
                  style={{ animationDelay: '0s' }}>
               <div className="flex items-center gap-2 text-vital-teal mb-1">
                 <Activity size={16} />
-                <span className="font-mono text-xs uppercase tracking-wide">Recall</span>
+                <span className="font-mono text-xs uppercase tracking-wide">Diabetes</span>
               </div>
-              <p className="font-display text-2xl text-white font-semibold">80%</p>
+              <p className="font-display text-2xl text-white font-semibold">Screen</p>
             </div>
             <div className="animate-float bg-white/10 backdrop-blur-md border border-white/10 rounded-xl px-5 py-4"
                  style={{ animationDelay: '1.3s' }}>
               <div className="flex items-center gap-2 text-vital-coral mb-1">
                 <Heart size={16} />
-                <span className="font-mono text-xs uppercase tracking-wide">Heart Risk</span>
+                <span className="font-mono text-xs uppercase tracking-wide">Heart</span>
               </div>
-              <p className="font-display text-2xl text-white font-semibold">Low</p>
+              <p className="font-display text-2xl text-white font-semibold">Screen</p>
             </div>
             <div className="animate-float bg-white/10 backdrop-blur-md border border-white/10 rounded-xl px-5 py-4"
                  style={{ animationDelay: '0.6s' }}>
               <div className="flex items-center gap-2 text-white/70 mb-1">
                 <TrendingUp size={16} />
-                <span className="font-mono text-xs uppercase tracking-wide">Models</span>
+                <span className="font-mono text-xs uppercase tracking-wide">Trends</span>
               </div>
-              <p className="font-display text-2xl text-white font-semibold">3</p>
+              <p className="font-display text-2xl text-white font-semibold">Track</p>
             </div>
           </div>
         </div>

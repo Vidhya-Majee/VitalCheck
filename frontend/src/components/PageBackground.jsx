@@ -1,6 +1,7 @@
 function PageBackground({ children }) {
   return (
-    <div className="min-h-screen bg-vital-bg relative overflow-hidden">
+    <div className="min-h-screen relative overflow-hidden transition-colors duration-300"
+         style={{ backgroundColor: 'var(--bg)' }}>
       {/* Soft blurred color blobs */}
       <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-vital-teal/20 blur-3xl pointer-events-none" />
       <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-vital-coral/15 blur-3xl pointer-events-none" />
@@ -9,7 +10,7 @@ function PageBackground({ children }) {
       {/* Subtle dot texture */}
       <div className="absolute inset-0 opacity-[0.4] pointer-events-none"
            style={{
-             backgroundImage: 'radial-gradient(circle, rgba(11,61,58,0.06) 1px, transparent 1px)',
+             backgroundImage: 'radial-gradient(circle, rgba(45,212,180,0.07) 1px, transparent 1px)',
              backgroundSize: '28px 28px',
            }} />
 
@@ -20,4 +21,4 @@ function PageBackground({ children }) {
   );
 }
 
-export default PageBackground;
+export default PageBackground;

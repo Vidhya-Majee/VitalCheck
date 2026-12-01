@@ -4,6 +4,33 @@ html, body, #root {
   background-color: #F7F9F8;
   margin: 0;
   padding: 0;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ── Light mode tokens ── */
+:root {
+  --bg: #F7F9F8;
+  --ink: #10241F;
+  --surface: #ffffff;
+  --surface2: #f0f4f3;
+  --border: rgba(16, 36, 31, 0.07);
+  --muted: rgba(16, 36, 31, 0.45);
+}
+
+/* ── Dark mode tokens ── */
+html.dark {
+  --bg: #0a1a18;
+  --ink: #e8f5f3;
+  --surface: #111f1d;
+  --surface2: #172523;
+  --border: rgba(45, 212, 180, 0.1);
+  --muted: rgba(232, 245, 243, 0.45);
+}
+
+html.dark body,
+html.dark #root {
+  background-color: var(--bg);
+  color: var(--ink);
 }
 
 @theme {
@@ -25,6 +52,162 @@ body {
   color: var(--color-vital-ink);
 }
 
+/* ════════════════════════════════════════
+   DARK MODE — Global overrides
+   Everything flows from html.dark on <html>
+   ════════════════════════════════════════ */
+
+/* ── Backgrounds ── */
+html.dark .bg-white {
+  background-color: var(--surface) !important;
+}
+html.dark .bg-vital-bg {
+  background-color: var(--bg) !important;
+}
+
+/* ── Text ── */
+html.dark .text-vital-ink {
+  color: var(--ink) !important;
+}
+html.dark .text-vital-ink\/50,
+html.dark .text-vital-ink\/60,
+html.dark .text-vital-ink\/40 {
+  color: var(--muted) !important;
+}
+
+/* ── Borders ── */
+html.dark .border-vital-ink\/5,
+html.dark .border-vital-ink\/10 {
+  border-color: var(--border) !important;
+}
+
+/* ── Subtle backgrounds (hover states, tags) ── */
+html.dark .bg-vital-ink\/5 {
+  background-color: rgba(45, 212, 180, 0.06) !important;
+}
+html.dark .bg-vital-ink\/10 {
+  background-color: rgba(45, 212, 180, 0.10) !important;
+}
+html.dark .bg-vital-deep\/5 {
+  background-color: rgba(45, 212, 180, 0.06) !important;
+}
+html.dark .bg-vital-deep\/10 {
+  background-color: rgba(45, 212, 180, 0.08) !important;
+}
+
+/* ── Shadows ── */
+html.dark .shadow-sm {
+  box-shadow: 0 1px 3px rgba(0,0,0,0.5) !important;
+}
+html.dark .shadow-xl {
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6) !important;
+}
+html.dark .shadow-lg {
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5) !important;
+}
+
+/* ── Form inputs ── */
+html.dark input,
+html.dark select,
+html.dark textarea {
+  background-color: var(--surface2) !important;
+  color: var(--ink) !important;
+  border-color: var(--border) !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: var(--muted) !important;
+}
+html.dark input:focus,
+html.dark select:focus {
+  border-color: rgba(45, 212, 180, 0.5) !important;
+  box-shadow: 0 0 0 3px rgba(45, 212, 180, 0.12) !important;
+}
+
+/* ── Dashboard cards (bg-white links / divs) ── */
+html.dark .group.relative.bg-white,
+html.dark a.group.relative.bg-white,
+html.dark a.group.flex.items-center.bg-white {
+  background-color: var(--surface) !important;
+  border-color: var(--border) !important;
+}
+html.dark .group.relative.bg-white:hover,
+html.dark a.group.relative.bg-white:hover {
+  border-color: rgba(45, 212, 180, 0.25) !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* ── History & Result white cards ── */
+html.dark .rounded-2xl.bg-white,
+html.dark .rounded-3xl.bg-white {
+  background-color: var(--surface) !important;
+  border-color: var(--border) !important;
+}
+
+/* ── Inline surface2 backgrounds ── */
+html.dark [style*="var(--surface)"] {
+  background-color: var(--surface) !important;
+}
+html.dark [style*="var(--surface2)"] {
+  background-color: var(--surface2) !important;
+}
+html.dark [style*="var(--muted)"] {
+  color: var(--muted) !important;
+}
+
+/* ── Disclaimer / notice boxes inside Result ── */
+html.dark [style*="rgba(16,36,31,0.04)"] {
+  background-color: rgba(45, 212, 180, 0.04) !important;
+}
+html.dark [style*="rgba(16,36,31,0.06)"] {
+  background-color: rgba(45, 212, 180, 0.06) !important;
+}
+
+/* ── History record items ── */
+html.dark .space-y-3 > div.bg-white {
+  background-color: var(--surface) !important;
+}
+
+/* ── SVG gauge text in dark mode ── */
+html.dark svg text[fill="rgba(16,36,31,0.30)"] { fill: rgba(232,245,243,0.30) !important; }
+html.dark svg text[fill="rgba(16,36,31,0.40)"] { fill: rgba(232,245,243,0.40) !important; }
+html.dark svg text[fill="rgba(16,36,31,0.35)"] { fill: rgba(232,245,243,0.35) !important; }
+
+/* ── Gauge track background ── */
+html.dark svg path[stroke="rgba(16,36,31,0.07)"] {
+  stroke: rgba(232,245,243,0.08) !important;
+}
+
+/* ── Dashboard text headings ── */
+html.dark h2.text-vital-ink,
+html.dark h3.text-vital-ink,
+html.dark p.text-vital-ink {
+  color: var(--ink) !important;
+}
+
+/* ── Recharts chart in history ── */
+html.dark .recharts-cartesian-grid line {
+  stroke: rgba(232,245,243,0.06) !important;
+}
+html.dark .recharts-text {
+  fill: rgba(232,245,243,0.40) !important;
+}
+html.dark .recharts-tooltip-wrapper .bg-white {
+  background-color: var(--surface) !important;
+}
+html.dark .recharts-default-legend .recharts-legend-item-text {
+  color: var(--muted) !important;
+}
+
+/* ── Login / Signup cards ── */
+html.dark .max-w-md .bg-white,
+html.dark .max-w-sm .bg-white {
+  background-color: var(--surface) !important;
+}
+
+/* ════════════════════════════════════════
+   ANIMATIONS
+   ════════════════════════════════════════ */
 @keyframes pulse-draw {
   0% { stroke-dashoffset: 100; }
   50% { stroke-dashoffset: 0; }
@@ -41,10 +224,18 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
-.animate-float {
-  animation: float 4s ease-in-out infinite;
+@keyframes count-pop {
+  0%   { transform: scale(0.7); opacity: 0; }
+  60%  { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
-.animate-fade-up {
-  animation: fade-up 0.6s ease-out both;
+@keyframes bar-fill {
+  from { width: 0%; }
 }
+
+.animate-float     { animation: float 4s ease-in-out infinite; }
+.animate-fade-up   { animation: fade-up 0.6s ease-out both; }
+.animate-count-pop { animation: count-pop 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.animate-bar-fill  { animation: bar-fill 1.2s cubic-bezier(0.4, 0, 0.2, 1) both; }
+

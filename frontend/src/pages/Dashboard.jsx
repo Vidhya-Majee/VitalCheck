@@ -1,5 +1,7 @@
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Activity, Heart, History as HistoryIcon, LogOut, ArrowRight, Database, Cpu, Zap } from 'lucide-react';
+import { Activity, Heart, History as HistoryIcon, LogOut, ArrowRight, Database, Zap } from 'lucide-react';
+import api from '../api/axiosInstance';
 import PulseLine from '../components/PulseLine';
 import PageBackground from '../components/PageBackground';
 
@@ -7,6 +9,33 @@ function Dashboard() {
   const navigate = useNavigate();
   const user = JSON.parse(localStorage.getItem('user'));
   const initials = (user?.name || 'U').trim().charAt(0).toUpperCase();
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    document.title = 'VitalCheck — Dashboard';
+    const fetchStats = async () => {
+      try {
+        const res = await api.get('/health/history');
+        const history = res.data.history;
+        if (history.length > 0) {
+          const diabetesChecks = history.filter(r => r.diseaseType === 'diabetes');
+          const heartChecks = history.filter(r => r.diseaseType === 'heart');
+          const latestDiabetes = diabetesChecks[0]; // already sorted newest first from API
+          const latestHeart = heartChecks[0];
+          setStats({
+            total: history.length,
+            latestDiabetes: latestDiabetes ? (latestDiabetes.probability * 100).toFixed(1) : null,
+            latestDiabetesCategory: latestDiabetes?.category,
+            latestHeart: latestHeart ? (latestHeart.probability * 100).toFixed(1) : null,
+            latestHeartCategory: latestHeart?.category,
+          });
+        }
+      } catch (err) {
+        // silently fail — stats are optional
+      }
+    };
+    fetchStats();
+  }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
@@ -54,16 +83,12 @@ function Dashboard() {
 
         <div className="relative z-10 max-w-5xl mx-auto px-6 pb-8 flex flex-wrap gap-3">
           <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/10 rounded-full px-4 py-1.5">
-            <Cpu size={13} className="text-vital-teal" />
-            <span className="font-mono text-xs text-white/80">3 ML Models Compared</span>
+            <Zap size={13} className="text-vital-teal" />
+            <span className="font-mono text-xs text-white/80">Instant AI Predictions</span>
           </div>
           <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/10 rounded-full px-4 py-1.5">
             <Database size={13} className="text-vital-coral" />
-            <span className="font-mono text-xs text-white/80">253K+ Records Trained</span>
-          </div>
-          <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/10 rounded-full px-4 py-1.5">
-            <Zap size={13} className="text-white" />
-            <span className="font-mono text-xs text-white/80">Instant Predictions</span>
+            <span className="font-mono text-xs text-white/80">Trained on Real Clinical Data</span>
           </div>
         </div>
 
@@ -72,6 +97,32 @@ function Dashboard() {
 
       {/* Main content */}
       <div className="max-w-5xl mx-auto px-6 py-10">
+        {/* Stats bar */}
+        {stats && (
+          <div className="grid grid-cols-3 gap-4 mb-8">
+            <div className="bg-white rounded-2xl border border-vital-ink/5 shadow-sm p-5 text-center">
+              <p className="font-mono text-3xl font-semibold text-vital-deep">{stats.total}</p>
+              <p className="font-body text-xs text-vital-ink/40 mt-1">Total Checks</p>
+            </div>
+            {stats.latestDiabetes !== null && (
+              <div className="bg-white rounded-2xl border border-vital-ink/5 shadow-sm p-5 text-center">
+                <p className={`font-mono text-3xl font-semibold ${stats.latestDiabetesCategory === 'High Risk' ? 'text-vital-red' : 'text-vital-teal'}`}>
+                  {stats.latestDiabetes}%
+                </p>
+                <p className="font-body text-xs text-vital-ink/40 mt-1">Last Diabetes</p>
+              </div>
+            )}
+            {stats.latestHeart !== null && (
+              <div className="bg-white rounded-2xl border border-vital-ink/5 shadow-sm p-5 text-center">
+                <p className={`font-mono text-3xl font-semibold ${stats.latestHeartCategory === 'High Risk' ? 'text-vital-red' : 'text-vital-coral'}`}>
+                  {stats.latestHeart}%
+                </p>
+                <p className="font-body text-xs text-vital-ink/40 mt-1">Last Heart</p>
+              </div>
+            )}
+          </div>
+        )}
+
         <h2 className="font-display text-xl font-semibold text-vital-ink mb-1">
           What would you like to check today?
         </h2>
@@ -92,9 +143,6 @@ function Dashboard() {
                               flex items-center justify-center shadow-md shadow-vital-teal/30 p-3">
                 <Activity className="text-white" size={22} />
               </div>
-              <span className="font-mono text-[11px] text-vital-teal bg-vital-teal/10 px-2.5 py-1 rounded-full">
-                80% recall
-              </span>
             </div>
             <h3 className="font-display text-xl font-semibold text-vital-ink mb-2">
               Diabetes Risk Check
@@ -120,9 +168,6 @@ function Dashboard() {
                               flex items-center justify-center shadow-md shadow-vital-coral/30 p-3">
                 <Heart className="text-white" size={22} />
               </div>
-              <span className="font-mono text-[11px] text-vital-coral bg-vital-coral/10 px-2.5 py-1 rounded-full">
-                82% recall
-              </span>
             </div>
             <h3 className="font-display text-xl font-semibold text-vital-ink mb-2">
               Heart Disease Risk Check
