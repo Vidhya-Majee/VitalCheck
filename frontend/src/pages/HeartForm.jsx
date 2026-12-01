@@ -30,6 +30,10 @@ function HeartForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (step < 3) {
+      setStep(step + 1);
+      return;
+    }
     setError('');
     setLoading(true);
     try {
@@ -82,7 +86,12 @@ function HeartForm() {
               <div className="px-7 py-4 border-b border-vital-ink/5">
                 <div className="flex items-center justify-between mb-3">
                   {['Body & Vitals', 'Lifestyle', 'Medical History'].map((label, i) => (
-                    <div key={label} className="flex items-center gap-2">
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => setStep(i + 1)}
+                      className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+                    >
                       <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold
                         ${step > i + 1 ? 'bg-vital-coral text-white' : step === i + 1 ? 'bg-vital-deep text-white' : 'bg-vital-ink/10 text-vital-ink/40'}`}>
                         {step > i + 1 ? '✓' : i + 1}
@@ -90,7 +99,7 @@ function HeartForm() {
                       <span className={`font-body text-xs hidden sm:inline ${step === i + 1 ? 'text-vital-ink font-semibold' : 'text-vital-ink/40'}`}>
                         {label}
                       </span>
-                    </div>
+                    </button>
                   ))}
                 </div>
                 <div className="w-full bg-vital-ink/5 rounded-full h-1.5">
@@ -193,12 +202,13 @@ function HeartForm() {
                     </button>
                   )}
                   {step < 3 ? (
-                    <button type="button" onClick={() => setStep(step + 1)}
+                    <button key="next-btn" type="button" onClick={() => setStep(step + 1)}
                       className="flex-1 py-3.5 rounded-xl font-body font-medium bg-vital-coral text-white shadow-lg shadow-vital-coral/25 hover:bg-vital-coral/90 transition-all">
                       Next
                     </button>
                   ) : (
                     <button
+                      key="submit-btn"
                       type="submit"
                       disabled={loading}
                       className="flex-1 flex items-center justify-center gap-2 bg-vital-coral text-white font-body font-medium py-3.5 rounded-xl
