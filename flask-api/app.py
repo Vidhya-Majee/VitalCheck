@@ -4,7 +4,11 @@ import joblib
 import numpy as np
 
 app = Flask(__name__)
-CORS(app)
+CORS(app, origins=[
+    'https://vitalcheck-predict.vercel.app',
+    'https://vitalcheck-backend.onrender.com',
+    'http://localhost:5173',
+])
 
 # Load models and scalers once at startup
 diabetes_model = joblib.load('models/diabetes_model.pkl')

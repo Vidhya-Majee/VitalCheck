@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <br/>
 
@@ -6,6 +6,12 @@
 <img src="https://readme-typing-svg.demolab.com?font=Outfit&size=42&duration=3000&pause=500&color=2DD4B4&center=true&vCenter=true&width=700&lines=%F0%9F%92%8A+VitalCheck;AI-Powered+Health+Risk+Prediction;Know+Your+Risk.+Act+Early." alt="VitalCheck" />
 
 <br/>
+
+<p align="center">
+  <a href="https://vitalcheck-predict.vercel.app/">
+    <img src="https://img.shields.io/badge/Live%20Demo-vitalcheck--predict.vercel.app-2DD4B4?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Demo" />
+  </a>
+</p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
@@ -365,12 +371,12 @@ npm run dev
 
 ## 🗺️ Roadmap
 
-- [ ] 📊 Historical trend charts with Recharts visualization
+- [x] 📊 Historical trend charts with Recharts visualization
 - [ ] 🫁 Lung disease & stroke risk models
 - [ ] 🤖 Personalized lifestyle recommendations via LLM
 - [ ] 🔔 Email / SMS risk alert notifications
 - [ ] 📱 React Native mobile app
-- [ ] 🌐 Production deployment (Vercel + Railway + Render)
+- [x] 🌐 Production deployment (Vercel + Render)
 - [ ] 🧪 Unit & integration test coverage
 
 ---

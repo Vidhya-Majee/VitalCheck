@@ -7,7 +7,14 @@ const healthRoutes = require('./routes/healthRoutes');
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+  origin: [
+    'https://vitalcheck-predict.vercel.app',
+    'http://localhost:5173',
+    'http://localhost:5174',
+  ],
+  credentials: true,
+}));
 app.use(express.json());
 
 // Connect to MongoDB
