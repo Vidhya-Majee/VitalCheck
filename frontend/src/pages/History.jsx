@@ -247,7 +247,7 @@ function History() {
 
                       <div className="text-right">
                         <p className={`font-body text-sm font-semibold
-                                       ${isHighRisk ? 'text-vital-red' : 'text-vital-teal'}`}>
+                                       ${isHighRisk ? 'text-vital-red' : r.category === 'Moderate Risk' ? 'text-amber-500' : 'text-vital-teal'}`}>
                           {r.category}
                         </p>
                         <p className="font-mono text-xs text-vital-ink/40">

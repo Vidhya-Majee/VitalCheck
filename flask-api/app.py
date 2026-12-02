@@ -81,6 +81,41 @@ def get_feature_importance(model, field_names):
     return top_factors
 
 
+def run_prediction(model, scaler, field_names, data):
+    """Validate input fields, scale features, and compute probability, risk tier, and top factors."""
+    if data is None:
+        return jsonify({"error": "No JSON body received"}), 400
+
+    missing = [f for f in field_names if f not in data]
+    if missing:
+        return jsonify({"error": f"Missing required fields: {missing}"}), 400
+
+    try:
+        features = np.array([[float(data[f]) for f in field_names]])
+    except (ValueError, TypeError):
+        return jsonify({"error": "All fields must be numeric"}), 400
+
+    features_scaled = scaler.transform(features)
+    probability = float(model.predict_proba(features_scaled)[0][1])
+
+    if probability >= 0.65:
+        category = "High Risk"
+    elif probability >= 0.35:
+        category = "Moderate Risk"
+    else:
+        category = "Low Risk"
+
+    prediction = 1 if probability >= 0.35 else 0
+    top_factors = get_feature_importance(model, field_names)
+
+    return jsonify({
+        "prediction": int(prediction),
+        "probability": round(probability, 4),
+        "category": category,
+        "featureImportance": top_factors
+    })
+
+
 @app.route('/health', methods=['GET'])
 def health_check():
     return jsonify({"status": "ok", "message": "Flask API is running"})
@@ -88,64 +123,12 @@ def health_check():
 
 @app.route('/predict/diabetes', methods=['POST'])
 def predict_diabetes():
-    data = request.get_json()
-
-    if data is None:
-        return jsonify({"error": "No JSON body received"}), 400
-
-    missing = [f for f in DIABETES_FIELDS if f not in data]
-    if missing:
-        return jsonify({"error": f"Missing required fields: {missing}"}), 400
-
-    try:
-        features = np.array([[float(data[f]) for f in DIABETES_FIELDS]])
-    except (ValueError, TypeError):
-        return jsonify({"error": "All fields must be numeric"}), 400
-
-    features_scaled = diabetes_scaler.transform(features)
-    probability = diabetes_model.predict_proba(features_scaled)[0][1]
-    prediction = 1 if probability >= 0.3 else 0
-    category = "High Risk" if prediction == 1 else "Low Risk"
-
-    top_factors = get_feature_importance(diabetes_model, DIABETES_FIELDS)
-
-    return jsonify({
-        "prediction": int(prediction),
-        "probability": round(float(probability), 4),
-        "category": category,
-        "featureImportance": top_factors
-    })
+    return run_prediction(diabetes_model, diabetes_scaler, DIABETES_FIELDS, request.get_json())
 
 
 @app.route('/predict/heart', methods=['POST'])
 def predict_heart():
-    data = request.get_json()
-
-    if data is None:
-        return jsonify({"error": "No JSON body received"}), 400
-
-    missing = [f for f in HEART_FIELDS if f not in data]
-    if missing:
-        return jsonify({"error": f"Missing required fields: {missing}"}), 400
-
-    try:
-        features = np.array([[float(data[f]) for f in HEART_FIELDS]])
-    except (ValueError, TypeError):
-        return jsonify({"error": "All fields must be numeric"}), 400
-
-    features_scaled = heart_scaler.transform(features)
-    probability = heart_model.predict_proba(features_scaled)[0][1]
-    prediction = 1 if probability >= 0.3 else 0
-    category = "High Risk" if prediction == 1 else "Low Risk"
-
-    top_factors = get_feature_importance(heart_model, HEART_FIELDS)
-
-    return jsonify({
-        "prediction": int(prediction),
-        "probability": round(float(probability), 4),
-        "category": category,
-        "featureImportance": top_factors
-    })
+    return run_prediction(heart_model, heart_scaler, HEART_FIELDS, request.get_json())
 
 
 if __name__ == '__main__':

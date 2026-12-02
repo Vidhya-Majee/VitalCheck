@@ -4,12 +4,14 @@ import { Mail, Lock, Activity, Heart, TrendingUp } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axiosInstance';
 import PulseLine from '../components/PulseLine';
+import { useSlowLoading } from '../hooks/useSlowLoading';
 
 function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const slowServer = useSlowLoading(loading);
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -180,6 +182,11 @@ function Login() {
             >
               {loading ? 'Signing in...' : 'Sign in'}
             </button>
+            {slowServer && (
+              <p className="font-body text-xs text-center text-vital-ink/50">
+                Waking up the server (free hosting takes ~30s on first request)…
+              </p>
+            )}
           </form>
 
           <p className="text-center font-body text-sm text-vital-ink/60 mt-8">

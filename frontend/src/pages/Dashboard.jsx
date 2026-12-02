@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Activity, Heart, History as HistoryIcon, LogOut, ArrowRight, Database, Zap } from 'lucide-react';
+import { Activity, Heart, History as HistoryIcon, LogOut, ArrowRight, Database, Zap, Sun, Moon } from 'lucide-react';
 import api from '../api/axiosInstance';
+import { useTheme } from '../context/ThemeContext';
 import PulseLine from '../components/PulseLine';
 import PageBackground from '../components/PageBackground';
 
 function Dashboard() {
   const navigate = useNavigate();
+  const { dark, toggle } = useTheme();
   const user = JSON.parse(localStorage.getItem('user'));
   const initials = (user?.name || 'U').trim().charAt(0).toUpperCase();
   const [stats, setStats] = useState(null);
@@ -71,14 +73,25 @@ function Dashboard() {
               <p className="font-body text-white/50 text-sm">Here's your health overview</p>
             </div>
           </div>
-          <button
-            onClick={handleLogout}
-            className="flex items-center gap-2 text-white/70 hover:text-white font-body text-sm
-                       bg-white/10 hover:bg-white/20 px-4 py-2.5 rounded-lg transition-all border border-white/10"
-          >
-            <LogOut size={16} />
-            <span className="hidden sm:inline">Logout</span>
-          </button>
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={toggle}
+              title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="flex items-center gap-2 text-white/75 hover:text-white font-body text-sm
+                         bg-white/10 hover:bg-white/20 px-3 py-2.5 rounded-lg transition-all border border-white/10"
+            >
+              {dark ? <Sun size={16} className="text-vital-teal" /> : <Moon size={16} />}
+              <span className="hidden sm:inline">{dark ? 'Light' : 'Dark'}</span>
+            </button>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 text-white/70 hover:text-white font-body text-sm
+                         bg-white/10 hover:bg-white/20 px-4 py-2.5 rounded-lg transition-all border border-white/10"
+            >
+              <LogOut size={16} />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
         </div>
 
         <div className="relative z-10 max-w-5xl mx-auto px-6 pb-8 flex flex-wrap gap-3">

@@ -1,31 +1,52 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Activity, ArrowLeft, Weight, Droplet, Cigarette, Dumbbell, HeartPulse, CalendarClock, Loader2 } from 'lucide-react';
+import { Activity, ArrowLeft, Weight, Droplet, Cigarette, Dumbbell, HeartPulse, CalendarClock, Loader2, Sparkles, RotateCcw } from 'lucide-react';
+import toast from 'react-hot-toast';
 import api from '../api/axiosInstance';
 import YesNoToggle from '../components/YesNoToggle';
 import NumberField from '../components/NumberField';
+import SelectField from '../components/SelectField';
+import BmiCalculator from '../components/BmiCalculator';
 import RiskSummary from '../components/RiskSummary';
 import PageBackground from '../components/PageBackground';
+import { useSlowLoading } from '../hooks/useSlowLoading';
+import {
+  DEFAULT_SHARED_FIELDS,
+  SAMPLE_HEALTHY,
+  SAMPLE_HIGH_RISK,
+  GEN_HEALTH_OPTIONS,
+  AGE_BRACKET_OPTIONS,
+  SEX_OPTIONS,
+  EDUCATION_OPTIONS,
+  INCOME_OPTIONS,
+} from '../constants/screeningOptions';
+
+const INITIAL_FORM = {
+  ...DEFAULT_SHARED_FIELDS,
+  HeartDiseaseorAttack: 0,
+};
 
 function HealthForm() {
   const navigate = useNavigate();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState(1);
+  const slowServer = useSlowLoading(loading);
 
-  const [formData, setFormData] = useState({
-    HighBP: 0, HighChol: 0, CholCheck: 1, BMI: 25, Smoker: 0,
-    Stroke: 0, HeartDiseaseorAttack: 0, PhysActivity: 1, Fruits: 1,
-    Veggies: 1, HvyAlcoholConsump: 0, AnyHealthcare: 1, NoDocbcCost: 0,
-    GenHlth: 2, MentHlth: 0, PhysHlth: 0, DiffWalk: 0, Sex: 1,
-    Age: 5, Education: 4, Income: 5,
-  });
+  const [formData, setFormData] = useState(INITIAL_FORM);
 
-  useEffect(() => { document.title = 'VitalCheck — Diabetes Risk Check'; }, []);
+  useEffect(() => {
+    document.title = 'VitalCheck — Diabetes Risk Check';
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData({ ...formData, [name]: Number(value) });
+  };
+
+  const applySample = (preset, label) => {
+    setFormData({ ...preset, HeartDiseaseorAttack: label === 'High-Risk' ? 1 : 0 });
+    toast.success(`${label} sample loaded`);
   };
 
   const handleSubmit = async (e) => {
@@ -62,8 +83,10 @@ function HealthForm() {
     <PageBackground>
       <div className="py-10 px-4">
         <div className="max-w-4xl mx-auto">
-          <Link to="/dashboard" className="inline-flex items-center gap-1.5 text-vital-ink/50 hover:text-vital-ink
-                                            font-body text-sm mb-6 transition-colors">
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-1.5 text-vital-ink/50 hover:text-vital-ink font-body text-sm mb-6 transition-colors"
+          >
             <ArrowLeft size={16} />
             Back to Dashboard
           </Link>
@@ -92,11 +115,15 @@ function HealthForm() {
                       onClick={() => setStep(i + 1)}
                       className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
                     >
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold
-                        ${step > i + 1 ? 'bg-vital-teal text-white' : step === i + 1 ? 'bg-vital-deep text-white' : 'bg-vital-ink/10 text-vital-ink/40'}`}>
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold
+                        ${step > i + 1 ? 'bg-vital-teal text-white' : step === i + 1 ? 'bg-vital-deep text-white' : 'bg-vital-ink/10 text-vital-ink/40'}`}
+                      >
                         {step > i + 1 ? '✓' : i + 1}
                       </div>
-                      <span className={`font-body text-xs hidden sm:inline ${step === i + 1 ? 'text-vital-ink font-semibold' : 'text-vital-ink/40'}`}>
+                      <span
+                        className={`font-body text-xs hidden sm:inline ${step === i + 1 ? 'text-vital-ink font-semibold' : 'text-vital-ink/40'}`}
+                      >
                         {label}
                       </span>
                     </button>
@@ -104,6 +131,38 @@ function HealthForm() {
                 </div>
                 <div className="w-full bg-vital-ink/5 rounded-full h-1.5">
                   <div className="bg-vital-teal h-1.5 rounded-full transition-all duration-500" style={{ width: `${(step / 3) * 100}%` }} />
+                </div>
+              </div>
+
+              {/* 1-Click Sample Profiles */}
+              <div className="px-7 py-3 border-b border-vital-ink/5 flex flex-wrap items-center justify-between gap-2" style={{ backgroundColor: 'var(--surface2)' }}>
+                <span className="inline-flex items-center gap-1.5 font-body text-xs text-vital-ink/50">
+                  <Sparkles size={13} className="text-vital-teal" />
+                  Quick fill sample:
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => applySample(SAMPLE_HEALTHY, 'Healthy')}
+                    className="px-2.5 py-1 rounded-lg font-body text-xs font-medium bg-vital-teal/12 text-vital-teal hover:bg-vital-teal/20 transition-colors"
+                  >
+                    Healthy Profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => applySample(SAMPLE_HIGH_RISK, 'High-Risk')}
+                    className="px-2.5 py-1 rounded-lg font-body text-xs font-medium bg-vital-coral/12 text-vital-coral hover:bg-vital-coral/20 transition-colors"
+                  >
+                    High-Risk Profile
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFormData(INITIAL_FORM)}
+                    title="Reset form"
+                    className="p-1.5 rounded-lg text-vital-ink/40 hover:text-vital-ink hover:bg-vital-ink/5 transition-colors"
+                  >
+                    <RotateCcw size={13} />
+                  </button>
                 </div>
               </div>
 
@@ -115,31 +174,38 @@ function HealthForm() {
                       Body & Vitals
                     </p>
                     <div className="space-y-5">
-                      <NumberField
-                        label="BMI (Body Mass Index)"
-                        name="BMI"
-                        value={formData.BMI}
-                        onChange={handleChange}
-                        icon={Weight}
-                        hint="18.5–24.9 is normal, 25–29.9 overweight, 30+ obese"
-                      />
-                      <NumberField
+                      <div>
+                        <NumberField
+                          label="BMI (Body Mass Index)"
+                          name="BMI"
+                          value={formData.BMI}
+                          onChange={handleChange}
+                          min={12}
+                          max={80}
+                          icon={Weight}
+                          hint="18.5–24.9 is normal, 25–29.9 overweight, 30+ obese"
+                        />
+                        <BmiCalculator
+                          accent="teal"
+                          onApply={(bmi) => setFormData((prev) => ({ ...prev, BMI: bmi }))}
+                        />
+                      </div>
+                      <SelectField
                         label="General Health"
                         name="GenHlth"
                         value={formData.GenHlth}
                         onChange={handleChange}
-                        min={1} max={5}
+                        options={GEN_HEALTH_OPTIONS}
                         icon={HeartPulse}
-                        hint="1 = Excellent, 5 = Poor"
+                        hint="How would you rate your overall health?"
                       />
-                      <NumberField
+                      <SelectField
                         label="Age Bracket"
                         name="Age"
                         value={formData.Age}
                         onChange={handleChange}
-                        min={1} max={13}
+                        options={AGE_BRACKET_OPTIONS}
                         icon={CalendarClock}
-                        hint="1 = 18–24, 5 = 38–42, 9 = 58–62, 13 = 80+"
                       />
                     </div>
                   </div>
@@ -178,11 +244,11 @@ function HealthForm() {
                       <YesNoToggle label="Cost Barrier to Doctor?" name="NoDocbcCost" value={formData.NoDocbcCost} onChange={handleChange} />
                     </div>
                     <div className="space-y-5 mt-5">
-                      <NumberField label="Mental Health (bad days/month)" name="MentHlth" value={formData.MentHlth} onChange={handleChange} min={0} max={30} hint="0–30 days" />
-                      <NumberField label="Physical Health (bad days/month)" name="PhysHlth" value={formData.PhysHlth} onChange={handleChange} min={0} max={30} hint="0–30 days" />
-                      <NumberField label="Sex" name="Sex" value={formData.Sex} onChange={handleChange} min={0} max={1} hint="0 = Female, 1 = Male" />
-                      <NumberField label="Education Level" name="Education" value={formData.Education} onChange={handleChange} min={1} max={6} hint="1 = Never attended, 6 = College graduate" />
-                      <NumberField label="Income Level" name="Income" value={formData.Income} onChange={handleChange} min={1} max={8} hint="1 = Lowest, 8 = Highest" />
+                      <NumberField label="Mental Health (bad days/month)" name="MentHlth" value={formData.MentHlth} onChange={handleChange} min={0} max={30} hint="0–30 days in the past month" />
+                      <NumberField label="Physical Health (bad days/month)" name="PhysHlth" value={formData.PhysHlth} onChange={handleChange} min={0} max={30} hint="0–30 days in the past month" />
+                      <SelectField label="Sex" name="Sex" value={formData.Sex} onChange={handleChange} options={SEX_OPTIONS} />
+                      <SelectField label="Education Level" name="Education" value={formData.Education} onChange={handleChange} options={EDUCATION_OPTIONS} />
+                      <SelectField label="Household Income" name="Income" value={formData.Income} onChange={handleChange} options={INCOME_OPTIONS} />
                     </div>
                   </div>
                 )}
@@ -194,37 +260,51 @@ function HealthForm() {
                 )}
 
                 {/* Navigation buttons */}
-                <div className="flex gap-3">
-                  {step > 1 && (
-                    <button type="button" onClick={() => setStep(step - 1)}
-                      className="flex-1 py-3.5 rounded-xl font-body font-medium border-2 border-vital-ink/10 text-vital-ink/60 hover:border-vital-ink/20 transition-all">
-                      Back
-                    </button>
-                  )}
-                  {step < 3 ? (
-                    <button key="next-btn" type="button" onClick={() => setStep(step + 1)}
-                      className="flex-1 py-3.5 rounded-xl font-body font-medium bg-vital-teal text-white shadow-lg shadow-vital-teal/25 hover:bg-vital-teal/90 transition-all">
-                      Next
-                    </button>
-                  ) : (
-                    <button
-                      key="submit-btn"
-                      type="submit"
-                      disabled={loading}
-                      className="flex-1 flex items-center justify-center gap-2 bg-vital-teal text-white font-body font-medium py-3.5 rounded-xl
-                                 shadow-lg shadow-vital-teal/25 hover:bg-vital-teal/90 hover:shadow-xl
-                                 active:scale-[0.98] transition-all duration-200
-                                 disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                      {loading ? (
-                        <>
-                          <Loader2 size={18} className="animate-spin" />
-                          Analyzing your data...
-                        </>
-                      ) : (
-                        'Check My Risk'
-                      )}
-                    </button>
+                <div className="space-y-2">
+                  <div className="flex gap-3">
+                    {step > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => setStep(step - 1)}
+                        className="flex-1 py-3.5 rounded-xl font-body font-medium border-2 border-vital-ink/10 text-vital-ink/60 hover:border-vital-ink/20 transition-all"
+                      >
+                        Back
+                      </button>
+                    )}
+                    {step < 3 ? (
+                      <button
+                        key="next-btn"
+                        type="button"
+                        onClick={() => setStep(step + 1)}
+                        className="flex-1 py-3.5 rounded-xl font-body font-medium bg-vital-teal text-white shadow-lg shadow-vital-teal/25 hover:bg-vital-teal/90 transition-all"
+                      >
+                        Next
+                      </button>
+                    ) : (
+                      <button
+                        key="submit-btn"
+                        type="submit"
+                        disabled={loading}
+                        className="flex-1 flex items-center justify-center gap-2 bg-vital-teal text-white font-body font-medium py-3.5 rounded-xl
+                                   shadow-lg shadow-vital-teal/25 hover:bg-vital-teal/90 hover:shadow-xl
+                                   active:scale-[0.98] transition-all duration-200
+                                   disabled:opacity-60 disabled:cursor-not-allowed"
+                      >
+                        {loading ? (
+                          <>
+                            <Loader2 size={18} className="animate-spin" />
+                            Analyzing your data...
+                          </>
+                        ) : (
+                          'Check My Risk'
+                        )}
+                      </button>
+                    )}
+                  </div>
+                  {slowServer && (
+                    <p className="font-body text-xs text-center text-vital-ink/50">
+                      Waking up the AI server (free hosting takes ~30s on first request)…
+                    </p>
                   )}
                 </div>
               </form>

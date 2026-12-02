@@ -24,12 +24,12 @@ function Sidebar() {
   return (
     <>
       {/* DESKTOP sidebar */}
-      <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 bg-vital-deep min-h-screen sticky top-0 relative overflow-hidden">
+      <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 bg-vital-deep md:h-screen md:sticky md:top-0 relative overflow-hidden">
         <div className="absolute inset-0 opacity-[0.06]"
-             style={{
-               backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)',
-               backgroundSize: '22px 22px',
-             }} />
+          style={{
+            backgroundImage: 'radial-gradient(circle, white 1px, transparent 1px)',
+            backgroundSize: '22px 22px',
+          }} />
 
         <div className="relative z-10 px-6 py-7 flex items-center justify-between">
           <h1 className="font-display text-xl font-semibold text-white tracking-tight">
@@ -57,8 +57,8 @@ function Sidebar() {
               className={({ isActive }) =>
                 `flex items-center gap-3 px-4 py-3 rounded-xl font-body text-sm font-medium transition-all
                  ${isActive
-                   ? 'bg-white/15 text-white shadow-inner'
-                   : 'text-white/60 hover:bg-white/10 hover:text-white'}`
+                  ? 'bg-white/15 text-white shadow-inner'
+                  : 'text-white/60 hover:bg-white/10 hover:text-white'}`
               }
             >
               <Icon size={18} />
@@ -123,4 +123,4 @@ function Sidebar() {
   );
 }
 
-export default Sidebar;
+export default Sidebar;
