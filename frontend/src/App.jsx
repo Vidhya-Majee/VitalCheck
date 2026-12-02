@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import SplashScreen from './components/SplashScreen';
 import ProtectedRoute from './components/ProtectedRoute';
-import Layout from './components/Layout';
 import Landing from './pages/Landing';
 import Signup from './pages/Signup';
 import Login from './pages/Login';
@@ -32,11 +31,11 @@ function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/signup" element={<Signup />} />
       <Route path="/login" element={<Login />} />
-      <Route path="/dashboard" element={<ProtectedRoute><Layout><Dashboard /></Layout></ProtectedRoute>} />
-      <Route path="/check" element={<ProtectedRoute><Layout><HealthForm /></Layout></ProtectedRoute>} />
-      <Route path="/check-heart" element={<ProtectedRoute><Layout><HeartForm /></Layout></ProtectedRoute>} />
-      <Route path="/result" element={<ProtectedRoute><Layout><Result /></Layout></ProtectedRoute>} />
-      <Route path="/history" element={<ProtectedRoute><Layout><History /></Layout></ProtectedRoute>} />
+      <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+      <Route path="/check" element={<ProtectedRoute><HealthForm /></ProtectedRoute>} />
+      <Route path="/check-heart" element={<ProtectedRoute><HeartForm /></ProtectedRoute>} />
+      <Route path="/result" element={<ProtectedRoute><Result /></ProtectedRoute>} />
+      <Route path="/history" element={<ProtectedRoute><History /></ProtectedRoute>} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );
