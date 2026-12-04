@@ -1,3 +1,5 @@
+import json
+import os
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import joblib
@@ -8,14 +10,24 @@ CORS(app, origins=[
     'https://vitalcheck-predict.vercel.app',
     'https://vitalcheck-backend.onrender.com',
     'http://localhost:5173',
+    'http://localhost:5174',
 ])
 
-# Load models and scalers once at startup
-diabetes_model = joblib.load('models/diabetes_model.pkl')
-diabetes_scaler = joblib.load('models/diabetes_scaler.pkl')
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MODELS_DIR = os.path.join(BASE_DIR, 'models')
 
-heart_model = joblib.load('models/heart_model.pkl')
-heart_scaler = joblib.load('models/heart_scaler.pkl')
+# Load models, scalers, and age baselines once at startup
+diabetes_model = joblib.load(os.path.join(MODELS_DIR, 'diabetes_model.pkl'))
+diabetes_scaler = joblib.load(os.path.join(MODELS_DIR, 'diabetes_scaler.pkl'))
+
+heart_model = joblib.load(os.path.join(MODELS_DIR, 'heart_model.pkl'))
+heart_scaler = joblib.load(os.path.join(MODELS_DIR, 'heart_scaler.pkl'))
+
+stroke_model = joblib.load(os.path.join(MODELS_DIR, 'stroke_model.pkl'))
+stroke_scaler = joblib.load(os.path.join(MODELS_DIR, 'stroke_scaler.pkl'))
+
+with open(os.path.join(MODELS_DIR, 'age_baselines.json'), 'r', encoding='utf-8') as f:
+    AGE_BASELINES = json.load(f)
 
 print("Models loaded successfully!")
 
@@ -28,6 +40,13 @@ DIABETES_FIELDS = [
 
 HEART_FIELDS = [
     'HighBP', 'HighChol', 'CholCheck', 'BMI', 'Smoker', 'Stroke',
+    'Diabetes', 'PhysActivity', 'Fruits', 'Veggies',
+    'HvyAlcoholConsump', 'AnyHealthcare', 'NoDocbcCost', 'GenHlth',
+    'MentHlth', 'PhysHlth', 'DiffWalk', 'Sex', 'Age', 'Education', 'Income'
+]
+
+STROKE_FIELDS = [
+    'HighBP', 'HighChol', 'CholCheck', 'BMI', 'Smoker', 'HeartDiseaseorAttack',
     'Diabetes', 'PhysActivity', 'Fruits', 'Veggies',
     'HvyAlcoholConsump', 'AnyHealthcare', 'NoDocbcCost', 'GenHlth',
     'MentHlth', 'PhysHlth', 'DiffWalk', 'Sex', 'Age', 'Education', 'Income'
@@ -59,30 +78,46 @@ FIELD_LABELS = {
 }
 
 
-def get_feature_importance(model, field_names):
-    """Extract feature importance from a model and return the top 5 factors."""
-    if hasattr(model, 'feature_importances_'):
-        importances = model.feature_importances_
-    elif hasattr(model, 'coef_'):
-        importances = np.abs(model.coef_[0])
-    else:
-        importances = None
+def get_patient_explanation(model, field_names, features_scaled):
+    """
+    Compute exact per-patient log-odds SHAP contributions for scaled linear models,
+    falling back to global feature importances for tree-based models.
+    """
+    if hasattr(model, 'coef_'):
+        # StandardScaler centers training means to 0, so coef * x_scaled is exact Linear SHAP
+        raw_contribs = (model.coef_[0] * features_scaled[0]).tolist()
+        total_abs = sum(abs(v) for v in raw_contribs) or 1.0
+        paired = list(zip(field_names, raw_contribs))
+        paired.sort(key=lambda x: abs(x[1]), reverse=True)
+        return [
+            {
+                "feature": FIELD_LABELS.get(name, name),
+                "importance": round(abs(val) / total_abs, 4),
+                "contribution": round(val, 4),
+                "direction": "increase" if val >= 0 else "decrease",
+            }
+            for name, val in paired[:5]
+        ]
 
-    if importances is not None:
-        paired = list(zip(field_names, importances.tolist()))
+    if hasattr(model, 'feature_importances_'):
+        importances = model.feature_importances_.tolist()
+        paired = list(zip(field_names, importances))
         paired.sort(key=lambda x: x[1], reverse=True)
-        top_factors = [
-            {"feature": FIELD_LABELS.get(name, name), "importance": round(imp, 4)}
+        return [
+            {
+                "feature": FIELD_LABELS.get(name, name),
+                "importance": round(imp, 4),
+                "contribution": round(imp, 4),
+                "direction": "increase",
+            }
             for name, imp in paired[:5]
         ]
-    else:
-        top_factors = []
 
-    return top_factors
+    return []
 
 
-def run_prediction(model, scaler, field_names, data):
-    """Validate input fields, scale features, and compute probability, risk tier, and top factors."""
+def run_prediction(disease_key, model, scaler, field_names, data):
+    """Validate input fields, scale features, and compute probability, risk tier, explanation, and baseline."""
     if data is None:
         return jsonify({"error": "No JSON body received"}), 400
 
@@ -106,29 +141,38 @@ def run_prediction(model, scaler, field_names, data):
         category = "Low Risk"
 
     prediction = 1 if probability >= 0.35 else 0
-    top_factors = get_feature_importance(model, field_names)
+    top_factors = get_patient_explanation(model, field_names, features_scaled)
+
+    age_key = str(int(round(float(data.get('Age', 5)))))
+    baseline_pct = AGE_BASELINES.get(disease_key, {}).get(age_key)
 
     return jsonify({
         "prediction": int(prediction),
         "probability": round(probability, 4),
         "category": category,
-        "featureImportance": top_factors
+        "featureImportance": top_factors,
+        "baselineRisk": baseline_pct,
     })
 
 
 @app.route('/health', methods=['GET'])
 def health_check():
-    return jsonify({"status": "ok", "message": "Flask API is running"})
+    return jsonify({"status": "ok", "message": "Flask API is running", "models": ["diabetes", "heart", "stroke"]})
 
 
 @app.route('/predict/diabetes', methods=['POST'])
 def predict_diabetes():
-    return run_prediction(diabetes_model, diabetes_scaler, DIABETES_FIELDS, request.get_json())
+    return run_prediction('diabetes', diabetes_model, diabetes_scaler, DIABETES_FIELDS, request.get_json())
 
 
 @app.route('/predict/heart', methods=['POST'])
 def predict_heart():
-    return run_prediction(heart_model, heart_scaler, HEART_FIELDS, request.get_json())
+    return run_prediction('heart', heart_model, heart_scaler, HEART_FIELDS, request.get_json())
+
+
+@app.route('/predict/stroke', methods=['POST'])
+def predict_stroke():
+    return run_prediction('stroke', stroke_model, stroke_scaler, STROKE_FIELDS, request.get_json())
 
 
 if __name__ == '__main__':

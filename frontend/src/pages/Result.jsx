@@ -8,6 +8,7 @@ import {
   Download,
   Activity,
   Heart,
+  Brain,
   TrendingUp,
   TrendingDown,
   Minus,
@@ -21,9 +22,15 @@ import {
   Droplet,
   Weight,
   HeartPulse,
+  Sliders,
+  CalendarCheck,
+  Loader2,
+  Users,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { jsPDF } from 'jspdf';
+import api from '../api/axiosInstance';
+import TopNav from '../components/TopNav';
 import PageBackground from '../components/PageBackground';
 import PulseLine from '../components/PulseLine';
 
@@ -70,7 +77,7 @@ function RiskGauge({ percentage }) {
 
   useEffect(() => {
     const target = parseFloat(percentage) || 0;
-    const duration = 1500;
+    const duration = 1400;
     const startTime = performance.now();
     const animate = (now) => {
       const elapsed = now - startTime;
@@ -118,16 +125,8 @@ function RiskGauge({ percentage }) {
         </filter>
       </defs>
 
-      {/* Background track */}
-      <path
-        d={trackPath}
-        fill="none"
-        stroke="rgba(16,36,31,0.07)"
-        strokeWidth="17"
-        strokeLinecap="round"
-      />
+      <path d={trackPath} fill="none" stroke="rgba(16,36,31,0.07)" strokeWidth="17" strokeLinecap="round" />
 
-      {/* Colored fill track */}
       {fillPath && (
         <path
           d={fillPath}
@@ -140,7 +139,6 @@ function RiskGauge({ percentage }) {
         />
       )}
 
-      {/* Tick marks */}
       {ticks.map((t) => {
         const { inner, outer } = tickPos(t, r + 5, r + 14);
         return (
@@ -157,7 +155,6 @@ function RiskGauge({ percentage }) {
         );
       })}
 
-      {/* Tick labels */}
       {ticks.map((t) => {
         const pos = polarToCartesian(cx, cy, r + 26, startAngle + (t / 100) * sweepAngle);
         return (
@@ -176,7 +173,6 @@ function RiskGauge({ percentage }) {
         );
       })}
 
-      {/* Zone labels */}
       {zones.map((zone) => {
         const midPct = (zone.from + zone.to) / 2;
         const angle = startAngle + (midPct / 100) * sweepAngle;
@@ -199,7 +195,6 @@ function RiskGauge({ percentage }) {
         );
       })}
 
-      {/* Needle */}
       <line
         x1={cx}
         y1={cy}
@@ -212,11 +207,9 @@ function RiskGauge({ percentage }) {
         style={{ transition: 'stroke 0.4s ease' }}
       />
 
-      {/* Needle pivot */}
       <circle cx={cx} cy={cy} r="9" fill={zoneColor} style={{ transition: 'fill 0.4s ease' }} />
       <circle cx={cx} cy={cy} r="4.5" fill="white" />
 
-      {/* Percentage readout */}
       <text
         x={cx}
         y={cy + 42}
@@ -263,10 +256,12 @@ function CategoryBadge({ category }) {
   );
 }
 
-/* ── Animated horizontal bar for feature importance ── */
-function ImportanceBar({ feature, importance, maxImportance, barColor, delay }) {
+/* ── Animated horizontal bar for per-patient SHAP / importance ── */
+function ImportanceBar({ feature, importance, maxImportance, direction, delay }) {
   const [width, setWidth] = useState(0);
   const pct = maxImportance > 0 ? (importance / maxImportance) * 100 : 0;
+  const isProtective = direction === 'decrease';
+  const color = isProtective ? '#2DD4B4' : '#FF6B5E';
 
   useEffect(() => {
     const timer = setTimeout(() => setWidth(pct), 150 + delay);
@@ -275,18 +270,29 @@ function ImportanceBar({ feature, importance, maxImportance, barColor, delay }) 
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex items-center justify-between text-xs gap-2">
         <span className="font-body font-medium text-vital-ink">{feature}</span>
-        <span className="font-mono font-semibold" style={{ color: barColor }}>
-          {(importance * 100).toFixed(1)}%
-        </span>
+        <div className="flex items-center gap-2 shrink-0">
+          {direction && (
+            <span
+              className={`font-mono text-[10px] px-2 py-0.5 rounded-full ${
+                isProtective ? 'bg-vital-teal/12 text-vital-teal' : 'bg-vital-coral/12 text-vital-coral'
+              }`}
+            >
+              {isProtective ? 'Protective' : 'Raises risk'}
+            </span>
+          )}
+          <span className="font-mono font-semibold" style={{ color }}>
+            {(importance * 100).toFixed(1)}%
+          </span>
+        </div>
       </div>
       <div className="w-full h-2.5 rounded-full overflow-hidden bg-vital-ink/5">
         <div
           className="h-full rounded-full"
           style={{
             width: `${width}%`,
-            backgroundColor: barColor,
+            backgroundColor: color,
             transition: 'width 0.9s cubic-bezier(0.22, 1, 0.36, 1)',
           }}
         />
@@ -301,7 +307,6 @@ function RiskSpectrum({ pct, accentColor }) {
   return (
     <div className="space-y-3">
       <div className="relative pt-3 pb-1">
-        {/* Marker pin */}
         <div
           className="absolute top-0 -translate-x-1/2 flex flex-col items-center transition-all duration-700"
           style={{ left: `${clamped}%` }}
@@ -314,7 +319,6 @@ function RiskSpectrum({ pct, accentColor }) {
           </span>
         </div>
 
-        {/* Segmented track */}
         <div className="flex h-3 rounded-full overflow-hidden gap-0.5 mt-4">
           <div className="h-full bg-vital-teal/85 rounded-l-full" style={{ width: '35%' }} />
           <div className="h-full bg-amber-400/85" style={{ width: '30%' }} />
@@ -346,55 +350,119 @@ function RiskSpectrum({ pct, accentColor }) {
   );
 }
 
+const DISEASE_THEMES = {
+  diabetes: {
+    title: 'Diabetes Risk Assessment',
+    shortName: 'Diabetes',
+    badge: 'Metabolic Screening',
+    Icon: Activity,
+    retakePath: '/check',
+    retakeLabel: 'Retake Diabetes Check',
+    themeGradient: 'linear-gradient(135deg, #0B3D3A 0%, #0F524C 55%, #1CA38B 100%)',
+    pulseColor: '#2DD4B4',
+    brandAccent: '#2DD4B4',
+  },
+  heart: {
+    title: 'Heart Disease Risk Assessment',
+    shortName: 'Heart Disease',
+    badge: 'Cardiovascular Screening',
+    Icon: Heart,
+    retakePath: '/check-heart',
+    retakeLabel: 'Retake Heart Check',
+    themeGradient: 'linear-gradient(135deg, #0B3D3A 0%, #3A1D24 50%, #C83E35 100%)',
+    pulseColor: '#FF6B5E',
+    brandAccent: '#FF6B5E',
+  },
+  stroke: {
+    title: 'Stroke Risk Assessment',
+    shortName: 'Stroke',
+    badge: 'Cerebrovascular Screening',
+    Icon: Brain,
+    retakePath: '/check-stroke',
+    retakeLabel: 'Retake Stroke Check',
+    themeGradient: 'linear-gradient(135deg, #0B3D3A 0%, #312E81 55%, #6D28D9 100%)',
+    pulseColor: '#A78BFA',
+    brandAccent: '#8B5CF6',
+  },
+};
+
 function Result() {
   const location = useLocation();
   const navigate = useNavigate();
   const result = location.state?.result;
   const inputData = location.state?.inputData;
-  const diseaseType = location.state?.diseaseType;
+  const diseaseType = location.state?.diseaseType || 'diabetes';
+  const createdAt = location.state?.createdAt;
 
-  const isHeart = diseaseType === 'heart';
-  const isDiabetes = diseaseType === 'diabetes';
+  const diseaseConfig = DISEASE_THEMES[diseaseType] || DISEASE_THEMES.diabetes;
 
-  const diseaseConfig = isHeart
-    ? {
-        title: 'Heart Disease Risk Assessment',
-        shortName: 'Heart Disease',
-        badge: 'Cardiovascular Screening',
-        Icon: Heart,
-        retakePath: '/check-heart',
-        retakeLabel: 'Retake Heart Check',
-        themeGradient: 'linear-gradient(135deg, #0B3D3A 0%, #3A1D24 50%, #C83E35 100%)',
-        pulseColor: '#FF6B5E',
-        brandAccent: '#FF6B5E',
-      }
-    : isDiabetes
-    ? {
-        title: 'Diabetes Risk Assessment',
-        shortName: 'Diabetes',
-        badge: 'Metabolic Screening',
-        Icon: Activity,
-        retakePath: '/check',
-        retakeLabel: 'Retake Diabetes Check',
-        themeGradient: 'linear-gradient(135deg, #0B3D3A 0%, #0F524C 55%, #1CA38B 100%)',
-        pulseColor: '#2DD4B4',
-        brandAccent: '#2DD4B4',
-      }
-    : {
-        title: 'Health Risk Assessment',
-        shortName: 'Health',
-        badge: 'AI Health Screening',
-        Icon: Activity,
-        retakePath: '/dashboard',
-        retakeLabel: 'New Check',
-        themeGradient: 'linear-gradient(135deg, #0B3D3A 0%, #155E58 100%)',
-        pulseColor: '#2DD4B4',
-        brandAccent: '#2DD4B4',
-      };
+  // What-If Simulator state
+  const [simFlags, setSimFlags] = useState({
+    quitSmoking: false,
+    beActive: false,
+    healthyBmi: false,
+    controlBp: false,
+    controlChol: false,
+  });
+  const [simResult, setSimResult] = useState(null);
+  const [simLoading, setSimLoading] = useState(false);
+
+  // 7-Day Coach Plan state
+  const [coachPlan, setCoachPlan] = useState(null);
+  const [coachLoading, setCoachLoading] = useState(false);
 
   useEffect(() => {
     document.title = `VitalCheck — ${diseaseConfig.shortName} Results`;
   }, [diseaseConfig.shortName]);
+
+  const handleSimulate = async (nextFlags) => {
+    if (!inputData) return;
+    setSimFlags(nextFlags);
+    const anyOn = Object.values(nextFlags).some(Boolean);
+    if (!anyOn) {
+      setSimResult(null);
+      return;
+    }
+
+    const simulatedInput = { ...inputData };
+    if (nextFlags.quitSmoking) simulatedInput.Smoker = 0;
+    if (nextFlags.beActive) simulatedInput.PhysActivity = 1;
+    if (nextFlags.healthyBmi) simulatedInput.BMI = 23;
+    if (nextFlags.controlBp) simulatedInput.HighBP = 0;
+    if (nextFlags.controlChol) simulatedInput.HighChol = 0;
+
+    setSimLoading(true);
+    try {
+      const res = await api.post('/health/submit', {
+        diseaseType,
+        inputData: simulatedInput,
+        save: false,
+      });
+      setSimResult(res.data.result);
+    } catch {
+      toast.error('Could not run simulation');
+    } finally {
+      setSimLoading(false);
+    }
+  };
+
+  const handleFetchCoach = async () => {
+    if (!result) return;
+    setCoachLoading(true);
+    try {
+      const res = await api.post('/health/coach', {
+        diseaseType,
+        category: result.category,
+        probability: result.probability,
+        inputData,
+      });
+      setCoachPlan(res.data);
+    } catch {
+      toast.error('Could not load 7-day plan');
+    } finally {
+      setCoachLoading(false);
+    }
+  };
 
   /* ── Build personalized tips ── */
   const tips = [];
@@ -416,7 +484,7 @@ function Result() {
       tips.push({
         icon: '🚭',
         title: 'Quit Smoking',
-        text: 'Smoking is one of the strongest modifiable risk factors. Cutting back or quitting quickly improves cardiovascular and metabolic health.',
+        text: 'Smoking is one of the strongest modifiable risk factors. Cutting back or quitting quickly improves cardiovascular and vascular health.',
       });
     }
     if (inputData.PhysActivity === 0) {
@@ -430,7 +498,7 @@ function Result() {
       tips.push({
         icon: '💉',
         title: 'Blood Pressure',
-        text: 'Managing high blood pressure through regular tracking, lower sodium intake, and prescribed care helps protect vital organs.',
+        text: 'Managing high blood pressure through regular tracking, lower sodium intake, and prescribed care protects heart, brain, and kidneys.',
       });
     }
     if (inputData.HighChol === 1) {
@@ -454,18 +522,18 @@ function Result() {
         text: 'Reducing heavy alcohol use supports healthier blood pressure, liver function, and blood sugar regulation.',
       });
     }
-    if (isDiabetes && inputData.Fruits === 0 && inputData.Veggies === 0) {
+    if (diseaseType === 'diabetes' && inputData.Fruits === 0 && inputData.Veggies === 0) {
       tips.push({
         icon: '🥗',
         title: 'Daily Greens & Fiber',
         text: 'Adding non-starchy vegetables and whole fruits helps stabilize blood sugar and improves insulin sensitivity.',
       });
     }
-    if (isHeart && inputData.Stroke === 1) {
+    if ((diseaseType === 'heart' || diseaseType === 'stroke') && inputData.Diabetes === 1) {
       tips.push({
-        icon: '🧠',
-        title: 'Cardiovascular Follow-Up',
-        text: 'With a prior stroke history, close coordination with a cardiologist or primary physician is especially important.',
+        icon: '🩺',
+        title: 'Glycemic Control',
+        text: 'Keeping blood sugar well managed lowers long-term stress on blood vessels and reduces heart and stroke risk.',
       });
     }
   }
@@ -532,10 +600,8 @@ function Result() {
       const W = pdf.internal.pageSize.getWidth();
       const H = pdf.internal.pageSize.getHeight();
 
-      /* 1. Dark header band */
       pdf.setFillColor(13, 46, 42);
       pdf.rect(0, 0, W, 28, 'F');
-
       pdf.setTextColor(45, 212, 180);
       pdf.setFontSize(18);
       pdf.setFont('helvetica', 'bold');
@@ -546,17 +612,14 @@ function Result() {
       pdf.setFont('helvetica', 'normal');
       pdf.text(`AI-Powered ${diseaseConfig.title}`, 14, 21);
 
-      const dateStr = new Date().toLocaleDateString('en-US', { dateStyle: 'long' });
+      const dateStr = new Date(createdAt || Date.now()).toLocaleDateString('en-US', { dateStyle: 'long' });
       pdf.setTextColor(150, 200, 190);
       pdf.setFontSize(8);
       pdf.text(dateStr, W - 14, 21, { align: 'right' });
 
-      /* 2. Result card */
       const cardX = 14, cardY = 36, cardW = W - 28, cardH = 110;
-
       pdf.setFillColor(220, 225, 230);
       pdf.roundedRect(cardX + 1, cardY + 1, cardW, cardH, 6, 6, 'F');
-
       pdf.setFillColor(255, 255, 255);
       pdf.roundedRect(cardX, cardY, cardW, cardH, 6, 6, 'F');
 
@@ -583,13 +646,11 @@ function Result() {
       pdf.setFontSize(9);
       pdf.text('estimated risk probability', W / 2, cardY + 59, { align: 'center' });
 
-      /* Progress bar */
       const barX = cardX + 12, barY = cardY + 65, barW = cardW - 24, barH = 5;
       pdf.setFillColor(230, 235, 240);
       pdf.roundedRect(barX, barY, barW, barH, 2, 2, 'F');
       pdf.setFillColor(...accentR);
-      const fillW = Math.max(4, (pct / 100) * barW);
-      pdf.roundedRect(barX, barY, fillW, barH, 2, 2, 'F');
+      pdf.roundedRect(barX, barY, Math.max(4, (pct / 100) * barW), barH, 2, 2, 'F');
 
       const levelColor = isHighRisk ? [200, 60, 50] : [30, 160, 130];
       pdf.setTextColor(...levelColor);
@@ -602,18 +663,11 @@ function Result() {
       pdf.setTextColor(100, 110, 120);
       pdf.setFont('helvetica', 'italic');
       pdf.setFontSize(7.5);
-      pdf.text(
-        'This is not a medical diagnosis. Please consult a qualified doctor for evaluation.',
-        W / 2,
-        cardY + 97,
-        { align: 'center' }
-      );
+      pdf.text('This is not a medical diagnosis. Please consult a qualified doctor for evaluation.', W / 2, cardY + 97, { align: 'center' });
 
-      /* 3. Info section */
       const infoY = cardY + cardH + 14;
       pdf.setFillColor(245, 248, 250);
       pdf.roundedRect(14, infoY, W - 28, 60, 5, 5, 'F');
-
       pdf.setTextColor(13, 46, 42);
       pdf.setFont('helvetica', 'bold');
       pdf.setFontSize(11);
@@ -622,7 +676,6 @@ function Result() {
       pdf.setFont('helvetica', 'normal');
       pdf.setFontSize(9);
       pdf.setTextColor(70, 85, 90);
-
       const pdfTips = isHighRisk
         ? [
             '• Your responses indicate elevated risk factors for this condition.',
@@ -636,12 +689,8 @@ function Result() {
             '• Continue regular check-ups even with a low-risk result.',
             '• Track your health over time using VitalCheck\'s history feature.',
           ];
+      pdfTips.forEach((tip, i) => pdf.text(tip, 22, infoY + 24 + i * 9));
 
-      pdfTips.forEach((tip, i) => {
-        pdf.text(tip, 22, infoY + 24 + i * 9);
-      });
-
-      /* 4. Footer */
       pdf.setFillColor(13, 46, 42);
       pdf.rect(0, H - 16, W, 16, 'F');
       pdf.setTextColor(45, 212, 180);
@@ -657,7 +706,6 @@ function Result() {
       pdf.save(`VitalCheck-${diseaseConfig.shortName.replace(/\s+/g, '-')}-Report-${Date.now()}.pdf`);
       toast.success('PDF downloaded! 📄', { id: toastId });
     } catch (err) {
-      console.error('PDF error:', err);
       toast.error('Could not generate PDF: ' + err.message, { id: toastId });
     }
   };
@@ -665,7 +713,8 @@ function Result() {
   if (!result) {
     return (
       <PageBackground>
-        <div className="min-h-screen flex items-center justify-center px-4">
+        <TopNav />
+        <div className="min-h-[80vh] flex items-center justify-center px-4">
           <div className="bg-white rounded-3xl shadow-lg border border-vital-ink/5 p-8 text-center max-w-sm animate-fade-up">
             <div className="w-14 h-14 rounded-2xl bg-vital-teal/10 flex items-center justify-center mx-auto mb-4">
               <Activity className="text-vital-teal" size={26} />
@@ -676,8 +725,7 @@ function Result() {
             </p>
             <button
               onClick={() => navigate('/dashboard')}
-              className="w-full bg-vital-deep text-white font-body font-medium px-5 py-3 rounded-xl
-                         hover:bg-vital-deep/90 transition-all"
+              className="w-full bg-vital-deep text-white font-body font-medium px-5 py-3 rounded-xl hover:bg-vital-deep/90 transition-all"
             >
               Back to Dashboard
             </button>
@@ -694,18 +742,18 @@ function Result() {
 
   const interpretation = isHighRisk
     ? {
-        icon: AlertTriangle,
+        Icon: AlertTriangle,
         title: 'Elevated Risk — Schedule a Check-Up',
         body: `Your screening shows elevated ${diseaseConfig.shortName.toLowerCase()} risk markers. Consider booking a visit with your doctor to review these vitals and discuss preventive steps.`,
       }
     : isMedRisk
     ? {
-        icon: Minus,
+        Icon: Minus,
         title: 'Moderate Risk — Monitor & Adjust',
         body: 'Your risk sits in the moderate band. Targeted lifestyle improvements — consistent activity, balanced nutrition, and routine check-ups — can bring this down.',
       }
     : {
-        icon: ShieldCheck,
+        Icon: ShieldCheck,
         title: 'Low Risk — Keep Up the Momentum',
         body: `Your screening points to a low ${diseaseConfig.shortName.toLowerCase()} risk profile right now. Maintain your healthy routine and re-check periodically to track trends.`,
       };
@@ -715,18 +763,29 @@ function Result() {
     featureImportance && featureImportance.length > 0
       ? Math.max(...featureImportance.map((f) => f.importance))
       : 0;
-  const barColor = isHighRisk ? '#FF6B5E' : diseaseConfig.brandAccent;
   const DiseaseIcon = diseaseConfig.Icon;
-  const InterpIcon = interpretation.Icon || interpretation.icon;
-  const formattedDate = new Date().toLocaleDateString('en-US', {
+  const InterpIcon = interpretation.Icon;
+  const formattedDate = new Date(createdAt || Date.now()).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   });
 
+  const simOptions = inputData
+    ? [
+        inputData.Smoker === 1 && { key: 'quitSmoking', label: 'Quit Smoking' },
+        inputData.PhysActivity === 0 && { key: 'beActive', label: 'Become Physically Active' },
+        inputData.BMI >= 25 && { key: 'healthyBmi', label: 'Reach Healthy BMI (23)' },
+        inputData.HighBP === 1 && { key: 'controlBp', label: 'Manage Blood Pressure' },
+        inputData.HighChol === 1 && { key: 'controlChol', label: 'Manage Cholesterol' },
+      ].filter(Boolean)
+    : [];
+
   return (
     <PageBackground>
-      {/* ═══════ TOP HERO BANNER ═══════ */}
+      <TopNav />
+
+      {/* Top Hero Banner */}
       <div className="relative overflow-hidden" style={{ background: diseaseConfig.themeGradient }}>
         <div
           className="absolute inset-0 opacity-30 pointer-events-none"
@@ -744,7 +803,6 @@ function Result() {
         />
 
         <div className="relative z-10 max-w-5xl mx-auto px-6 pt-6 pb-8">
-          {/* Top navigation row */}
           <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
             <Link
               to="/dashboard"
@@ -778,7 +836,6 @@ function Result() {
             </div>
           </div>
 
-          {/* Disease Title + Status */}
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
             <div className="flex items-center gap-4">
               <div className="w-14 h-14 rounded-2xl bg-white/15 backdrop-blur-md border border-white/20 flex items-center justify-center shrink-0 shadow-lg">
@@ -814,12 +871,11 @@ function Result() {
         <PulseLine color={diseaseConfig.pulseColor} glow className="h-8 w-full opacity-75 relative z-10" />
       </div>
 
-      {/* ═══════ MAIN BENTO DASHBOARD ═══════ */}
+      {/* Main Bento Dashboard */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
         <div className="grid lg:grid-cols-12 gap-6 items-start">
-          {/* ── LEFT COLUMN: Score Gauge + Interpretation + Risk Spectrum ── */}
+          {/* LEFT COLUMN */}
           <div className="lg:col-span-5 space-y-6 animate-fade-up">
-            {/* Gauge Card */}
             <div className="bg-white rounded-3xl shadow-xl shadow-vital-deep/5 border border-vital-ink/5 p-6 sm:p-7 text-center">
               <div className="mb-3">
                 <CategoryBadge category={result.category} />
@@ -829,7 +885,6 @@ function Result() {
                 <RiskGauge percentage={parseFloat(pct)} />
               </div>
 
-              {/* Interpretation summary box */}
               <div
                 className="rounded-2xl p-4 mt-4 text-left"
                 style={{ backgroundColor: 'var(--surface2)', border: `1px solid ${accentColor}28` }}
@@ -853,7 +908,7 @@ function Result() {
               </div>
             </div>
 
-            {/* Risk Scale Spectrum Card */}
+            {/* Risk Scale Spectrum */}
             <div className="bg-white rounded-3xl shadow-sm border border-vital-ink/5 p-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-display text-base font-semibold text-vital-ink">Where You Stand</h2>
@@ -863,27 +918,60 @@ function Result() {
               </div>
               <RiskSpectrum pct={pct} accentColor={accentColor} />
             </div>
+
+            {/* Age Group Baseline Comparison */}
+            {result.baselineRisk !== null && result.baselineRisk !== undefined && (
+              <div className="bg-white rounded-3xl shadow-sm border border-vital-ink/5 p-6">
+                <div className="flex items-center gap-2.5 mb-3">
+                  <div className="w-8 h-8 rounded-xl bg-vital-teal/12 flex items-center justify-center">
+                    <Users size={16} className="text-vital-teal" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-base font-semibold text-vital-ink">Age-Group Benchmark</h2>
+                    <p className="font-body text-xs" style={{ color: 'var(--muted)' }}>
+                      CDC population prevalence for your age bracket
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-3 mt-4">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-body text-vital-ink/70">Age bracket average</span>
+                    <span className="font-mono font-semibold text-vital-teal">{result.baselineRisk}%</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-vital-ink/5 overflow-hidden">
+                    <div className="h-full bg-vital-teal rounded-full" style={{ width: `${Math.min(100, result.baselineRisk)}%` }} />
+                  </div>
+
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-body text-vital-ink/70">Your model risk score</span>
+                    <span className="font-mono font-semibold" style={{ color: accentColor }}>{pct}%</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-vital-ink/5 overflow-hidden">
+                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, parseFloat(pct))}%`, backgroundColor: accentColor }} />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* ── RIGHT COLUMN: Snapshot + Feature Importance + Personalized Tips ── */}
+          {/* RIGHT COLUMN */}
           <div className="lg:col-span-7 space-y-6 animate-fade-up" style={{ animationDelay: '0.1s' }}>
-            {/* Your Health Snapshot */}
+            {/* Health Snapshot */}
             {snapshotMetrics.length > 0 && (
               <div className="bg-white rounded-3xl shadow-sm border border-vital-ink/5 p-6 sm:p-7">
-                <div className="flex items-center justify-between mb-5">
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className="w-9 h-9 rounded-xl flex items-center justify-center"
-                      style={{ backgroundColor: `${diseaseConfig.brandAccent}18` }}
-                    >
-                      <Stethoscope size={18} style={{ color: diseaseConfig.brandAccent }} />
-                    </div>
-                    <div>
-                      <h2 className="font-display text-lg font-semibold text-vital-ink">Your Health Snapshot</h2>
-                      <p className="font-body text-xs" style={{ color: 'var(--muted)' }}>
-                        Key indicators from your submission
-                      </p>
-                    </div>
+                <div className="flex items-center gap-2.5 mb-5">
+                  <div
+                    className="w-9 h-9 rounded-xl flex items-center justify-center"
+                    style={{ backgroundColor: `${diseaseConfig.brandAccent}18` }}
+                  >
+                    <Stethoscope size={18} style={{ color: diseaseConfig.brandAccent }} />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-vital-ink">Your Health Snapshot</h2>
+                    <p className="font-body text-xs" style={{ color: 'var(--muted)' }}>
+                      Key indicators from your submission
+                    </p>
                   </div>
                 </div>
 
@@ -891,27 +979,20 @@ function Result() {
                   {snapshotMetrics.map(({ label, value, status, flagged, Icon: MetricIcon }) => (
                     <div
                       key={label}
-                      className="rounded-2xl p-3.5 border border-vital-ink/5 transition-all"
+                      className="rounded-2xl p-3.5 border border-vital-ink/5"
                       style={{ backgroundColor: 'var(--surface2)' }}
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <MetricIcon
-                          size={15}
-                          className={flagged ? 'text-vital-coral' : 'text-vital-teal'}
-                        />
+                        <MetricIcon size={15} className={flagged ? 'text-vital-coral' : 'text-vital-teal'} />
                         <span
                           className={`font-mono text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                            flagged
-                              ? 'bg-vital-coral/12 text-vital-coral'
-                              : 'bg-vital-teal/12 text-vital-teal'
+                            flagged ? 'bg-vital-coral/12 text-vital-coral' : 'bg-vital-teal/12 text-vital-teal'
                           }`}
                         >
                           {status}
                         </span>
                       </div>
-                      <p className="font-body text-[11px]" style={{ color: 'var(--muted)' }}>
-                        {label}
-                      </p>
+                      <p className="font-body text-[11px]" style={{ color: 'var(--muted)' }}>{label}</p>
                       <p className="font-mono text-sm font-semibold text-vital-ink mt-0.5">{value}</p>
                     </div>
                   ))}
@@ -919,20 +1000,20 @@ function Result() {
               </div>
             )}
 
-            {/* Feature Importance */}
+            {/* Per-Patient Feature Contributions */}
             {featureImportance && featureImportance.length > 0 && (
               <div className="bg-white rounded-3xl shadow-sm border border-vital-ink/5 p-6 sm:p-7">
                 <div className="flex items-center gap-2.5 mb-5">
                   <div
                     className="w-9 h-9 rounded-xl flex items-center justify-center"
-                    style={{ backgroundColor: `${barColor}18` }}
+                    style={{ backgroundColor: `${diseaseConfig.brandAccent}18` }}
                   >
-                    <BarChart3 size={18} style={{ color: barColor }} />
+                    <BarChart3 size={18} style={{ color: diseaseConfig.brandAccent }} />
                   </div>
                   <div>
                     <h2 className="font-display text-lg font-semibold text-vital-ink">What Influenced Your Score</h2>
                     <p className="font-body text-xs" style={{ color: 'var(--muted)' }}>
-                      Top contributing factors weighted by the model
+                      Per-patient impact based on your exact inputs
                     </p>
                   </div>
                 </div>
@@ -944,7 +1025,7 @@ function Result() {
                       feature={f.feature}
                       importance={f.importance}
                       maxImportance={maxImportance}
-                      barColor={barColor}
+                      direction={f.direction}
                       delay={i * 110}
                     />
                   ))}
@@ -952,7 +1033,73 @@ function Result() {
               </div>
             )}
 
-            {/* Personalized Health Tips */}
+            {/* What-If Simulator */}
+            {simOptions.length > 0 && (
+              <div className="bg-white rounded-3xl shadow-sm border border-vital-ink/5 p-6 sm:p-7">
+                <div className="flex items-center gap-2.5 mb-4">
+                  <div className="w-9 h-9 rounded-xl bg-vital-teal/12 flex items-center justify-center">
+                    <Sliders size={18} className="text-vital-teal" />
+                  </div>
+                  <div>
+                    <h2 className="font-display text-lg font-semibold text-vital-ink">"What-If" Risk Simulator</h2>
+                    <p className="font-body text-xs" style={{ color: 'var(--muted)' }}>
+                      Toggle lifestyle changes to preview your projected risk (not saved to history)
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2 mb-4">
+                  {simOptions.map((opt) => {
+                    const active = simFlags[opt.key];
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        onClick={() => handleSimulate({ ...simFlags, [opt.key]: !active })}
+                        className={`px-3.5 py-2 rounded-xl font-body text-xs font-medium border transition-all ${
+                          active
+                            ? 'bg-vital-teal text-white border-vital-teal shadow-sm'
+                            : 'bg-vital-ink/5 text-vital-ink/70 border-vital-ink/10 hover:border-vital-teal/40'
+                        }`}
+                      >
+                        {active ? '✓ ' : '+ '}
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {simLoading && (
+                  <p className="font-body text-xs text-vital-ink/50 flex items-center gap-2">
+                    <Loader2 size={14} className="animate-spin" />
+                    Simulating updated score…
+                  </p>
+                )}
+
+                {!simLoading && simResult && (
+                  <div
+                    className="rounded-2xl p-4 border border-vital-teal/25 flex flex-wrap items-center justify-between gap-3"
+                    style={{ backgroundColor: 'var(--surface2)' }}
+                  >
+                    <div>
+                      <p className="font-body text-xs text-vital-ink/60">Simulated Risk Score</p>
+                      <p className="font-mono text-2xl font-bold text-vital-teal">
+                        {(simResult.probability * 100).toFixed(1)}%{' '}
+                        <span className="font-body text-xs font-semibold text-vital-ink/60">({simResult.category})</span>
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-mono text-sm font-bold text-vital-teal">
+                        {((simResult.probability - result.probability) * 100).toFixed(1)}% change
+                      </p>
+                      <p className="font-body text-[11px] text-vital-ink/50">vs. {pct}% current</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Personalized Tips */}
             <div className="bg-white rounded-3xl shadow-sm border border-vital-ink/5 p-6 sm:p-7">
               <div className="flex items-center gap-2.5 mb-5">
                 <div className="w-9 h-9 rounded-xl bg-vital-teal/12 flex items-center justify-center">
@@ -1001,11 +1148,52 @@ function Result() {
                   </div>
                 </div>
               )}
+
+              {/* 7-Day Coach Plan */}
+              <div className="mt-5 pt-5 border-t border-vital-ink/5">
+                {!coachPlan ? (
+                  <button
+                    type="button"
+                    onClick={handleFetchCoach}
+                    disabled={coachLoading}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-vital-deep text-white font-body text-xs font-medium
+                               hover:bg-vital-deep/90 transition-all disabled:opacity-60"
+                  >
+                    {coachLoading ? <Loader2 size={14} className="animate-spin" /> : <CalendarCheck size={14} />}
+                    {coachLoading ? 'Building 7-day plan…' : 'Generate 7-Day Preventive Plan'}
+                  </button>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <p className="font-body text-sm font-semibold text-vital-ink flex items-center gap-2">
+                        <CalendarCheck size={15} className="text-vital-teal" />
+                        Your 7-Day Preventive Routine
+                      </p>
+                      <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-vital-teal/12 text-vital-teal">
+                        {coachPlan.source === 'gemini' ? 'AI Coach' : 'Clinical Plan'}
+                      </span>
+                    </div>
+                    <p className="font-body text-xs" style={{ color: 'var(--muted)' }}>{coachPlan.summary}</p>
+                    <div className="grid sm:grid-cols-2 gap-2.5">
+                      {coachPlan.days?.map((d) => (
+                        <div key={d.day} className="rounded-xl p-3 border border-vital-ink/5" style={{ backgroundColor: 'var(--surface2)' }}>
+                          <p className="font-mono text-[11px] font-semibold text-vital-teal">
+                            {d.day} · {d.focus}
+                          </p>
+                          <p className="font-body text-xs mt-1 leading-relaxed" style={{ color: 'var(--muted)' }}>
+                            {d.action}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* ═══════ BOTTOM ACTIONS & DISCLAIMER ═══════ */}
+        {/* BOTTOM ACTIONS */}
         <div className="mt-8 bg-white rounded-3xl shadow-sm border border-vital-ink/5 p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="font-body text-xs flex items-center gap-2 text-center sm:text-left" style={{ color: 'var(--muted)' }}>
             <Activity size={14} className="shrink-0 text-vital-teal" />

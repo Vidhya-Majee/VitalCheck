@@ -372,12 +372,12 @@ npm run dev
 ## 🗺️ Roadmap
 
 - [x] 📊 Historical trend charts with Recharts visualization
-- [ ] 🫁 Lung disease & stroke risk models
-- [ ] 🤖 Personalized lifestyle recommendations via LLM
+- [x] 🫁 Stroke risk model (alongside Diabetes & Heart Disease)
+- [x] 🤖 Personalized lifestyle recommendations & 7-day preventive plan
 - [ ] 🔔 Email / SMS risk alert notifications
 - [ ] 📱 React Native mobile app
 - [x] 🌐 Production deployment (Vercel + Render)
-- [ ] 🧪 Unit & integration test coverage
+- [x] 🧪 Unit test coverage (Flask & Backend test suites)
 
 ---
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Mail, Lock, Activity, Heart, TrendingUp } from 'lucide-react';
+import { Mail, Lock, Activity, Heart, TrendingUp, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api from '../api/axiosInstance';
 import PulseLine from '../components/PulseLine';
@@ -11,8 +11,27 @@ function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const slowServer = useSlowLoading(loading);
+  const [demoLoading, setDemoLoading] = useState(false);
+  const slowServer = useSlowLoading(loading || demoLoading);
   const navigate = useNavigate();
+
+  const handleDemoLogin = async () => {
+    setError('');
+    setDemoLoading(true);
+    try {
+      const res = await api.post('/auth/demo');
+      localStorage.setItem('token', res.data.token);
+      localStorage.setItem('user', JSON.stringify(res.data.user));
+      toast.success('Signed in as Demo Guest ✨');
+      navigate('/dashboard');
+    } catch (err) {
+      const msg = err.response?.data?.error || 'Could not start demo session';
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setDemoLoading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -173,7 +192,7 @@ function Login() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || demoLoading}
               className="w-full bg-vital-deep text-white font-body font-medium py-3.5 rounded-xl
                          shadow-lg shadow-vital-deep/20
                          hover:bg-vital-deep/90 hover:shadow-xl hover:shadow-vital-deep/30
@@ -181,6 +200,18 @@ function Login() {
                          disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? 'Signing in...' : 'Sign in'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDemoLogin}
+              disabled={loading || demoLoading}
+              className="w-full flex items-center justify-center gap-2 border-2 border-vital-teal/35 text-vital-deep
+                         font-body font-medium py-3 rounded-xl hover:bg-vital-teal/10 active:scale-[0.98]
+                         transition-all disabled:opacity-60"
+            >
+              <Sparkles size={16} className="text-vital-teal" />
+              {demoLoading ? 'Starting Demo...' : 'Try Guest Demo (1-Click)'}
             </button>
             {slowServer && (
               <p className="font-body text-xs text-center text-vital-ink/50">
