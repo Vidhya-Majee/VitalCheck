@@ -8,7 +8,7 @@ const healthRecordSchema = new mongoose.Schema({
   },
   diseaseType: {
     type: String,
-    enum: ['diabetes', 'heart', 'stroke'],
+    enum: ['diabetes', 'heart'],
     required: true,
   },
   inputData: {

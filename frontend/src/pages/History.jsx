@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Activity,
   Heart,
-  Brain,
   Inbox,
   TrendingUp,
   Trash2,
@@ -47,7 +46,6 @@ const CustomTooltip = ({ active, payload, label }) => {
 const DISEASE_STYLE = {
   diabetes: { label: 'Diabetes', Icon: Activity, iconColor: 'text-vital-teal', bg: 'bg-vital-teal/10' },
   heart: { label: 'Heart', Icon: Heart, iconColor: 'text-vital-coral', bg: 'bg-vital-coral/10' },
-  stroke: { label: 'Stroke', Icon: Brain, iconColor: 'text-violet-500', bg: 'bg-violet-500/10' },
 };
 
 function History() {
@@ -103,14 +101,12 @@ function History() {
         date: label,
         Diabetes: r.diseaseType === 'diabetes' ? pct : undefined,
         Heart: r.diseaseType === 'heart' ? pct : undefined,
-        Stroke: r.diseaseType === 'stroke' ? pct : undefined,
       };
     });
   }, [records]);
 
   const hasDiabetes = records.some((r) => r.diseaseType === 'diabetes');
   const hasHeart = records.some((r) => r.diseaseType === 'heart');
-  const hasStroke = records.some((r) => r.diseaseType === 'stroke');
 
   const handleOpenRecord = (r) => {
     if (compareMode) {
@@ -286,10 +282,6 @@ function History() {
                       <stop offset="5%" stopColor="#E1483D" stopOpacity={0.25} />
                       <stop offset="95%" stopColor="#E1483D" stopOpacity={0} />
                     </linearGradient>
-                    <linearGradient id="gradStroke" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#8B5CF6" stopOpacity={0.25} />
-                      <stop offset="95%" stopColor="#8B5CF6" stopOpacity={0} />
-                    </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="rgba(0,0,0,0.05)" />
                   <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'rgba(14,30,29,0.4)' }} axisLine={false} tickLine={false} />
@@ -302,9 +294,6 @@ function History() {
                   )}
                   {hasHeart && (
                     <Area type="monotone" dataKey="Heart" stroke="#E1483D" strokeWidth={2.5} fill="url(#gradHeart)" dot={{ fill: '#E1483D', r: 4, strokeWidth: 0 }} connectNulls />
-                  )}
-                  {hasStroke && (
-                    <Area type="monotone" dataKey="Stroke" stroke="#8B5CF6" strokeWidth={2.5} fill="url(#gradStroke)" dot={{ fill: '#8B5CF6', r: 4, strokeWidth: 0 }} connectNulls />
                   )}
                 </AreaChart>
               </ResponsiveContainer>
@@ -371,7 +360,7 @@ function History() {
             {/* Filter & Sort controls */}
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div className="flex flex-wrap gap-1.5">
-                {['all', 'diabetes', 'heart', 'stroke'].map((tab) => (
+                {['all', 'diabetes', 'heart'].map((tab) => (
                   <button
                     key={tab}
                     type="button"

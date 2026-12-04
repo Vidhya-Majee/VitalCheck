@@ -48,14 +48,14 @@ describe('healthController validation and coach fallback', () => {
     const res = createMockRes();
     await submitHealthData(req, res);
     assert.equal(res.statusCode, 400);
-    assert.match(res.body.error, /stroke/);
+    assert.match(res.body.error, /heart/);
   });
 
   it('returns clinical-rules 7-day plan when GEMINI_API_KEY is unset', async () => {
     delete process.env.GEMINI_API_KEY;
     const req = {
       body: {
-        diseaseType: 'stroke',
+        diseaseType: 'heart',
         category: 'Moderate Risk',
         inputData: { PhysActivity: 0, Fruits: 0, Veggies: 1, Smoker: 0, BMI: 27, HighBP: 1 },
       },

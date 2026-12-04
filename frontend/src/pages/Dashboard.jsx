@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Activity, Heart, Brain, History as HistoryIcon, ArrowRight, Database, Zap, Bell, SlidersHorizontal } from 'lucide-react';
+import { Activity, Heart, History as HistoryIcon, ArrowRight, Database, Zap, Bell, SlidersHorizontal } from 'lucide-react';
 import api from '../api/axiosInstance';
 import { useLanguage } from '../context/LanguageContext';
 import TopNav from '../components/TopNav';
@@ -24,15 +24,12 @@ function Dashboard() {
         if (history.length > 0) {
           const latestDiabetes = history.find((r) => r.diseaseType === 'diabetes');
           const latestHeart = history.find((r) => r.diseaseType === 'heart');
-          const latestStroke = history.find((r) => r.diseaseType === 'stroke');
           setStats({
             total: history.length,
             latestDiabetes: latestDiabetes ? (latestDiabetes.probability * 100).toFixed(1) : null,
             latestDiabetesCategory: latestDiabetes?.category,
             latestHeart: latestHeart ? (latestHeart.probability * 100).toFixed(1) : null,
             latestHeartCategory: latestHeart?.category,
-            latestStroke: latestStroke ? (latestStroke.probability * 100).toFixed(1) : null,
-            latestStrokeCategory: latestStroke?.category,
           });
 
           const freq = user?.profile?.reminderFrequency || 'monthly';
@@ -138,8 +135,8 @@ function Dashboard() {
 
         {/* Loading skeletons */}
         {statsLoading && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-            {[1, 2, 3, 4].map((n) => (
+          <div className="grid grid-cols-3 gap-4 mb-8">
+            {[1, 2, 3].map((n) => (
               <div key={n} className="bg-white rounded-2xl border border-vital-ink/5 shadow-sm p-5 animate-pulse">
                 <div className="h-8 w-16 bg-vital-ink/10 rounded-lg mx-auto mb-2" />
                 <div className="h-3 w-20 bg-vital-ink/5 rounded mx-auto" />
@@ -150,7 +147,7 @@ function Dashboard() {
 
         {/* Stats bar */}
         {!statsLoading && stats && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+          <div className="grid grid-cols-3 gap-4 mb-8">
             <div className="bg-white rounded-2xl border border-vital-ink/5 shadow-sm p-5 text-center">
               <p className="font-mono text-3xl font-semibold text-vital-deep">{stats.total}</p>
               <p className="font-body text-xs text-vital-ink/40 mt-1">{t.dashboard.totalChecks}</p>
@@ -171,21 +168,13 @@ function Dashboard() {
                 <p className="font-body text-xs text-vital-ink/40 mt-1">Last Heart</p>
               </div>
             )}
-            {stats.latestStroke !== null && (
-              <div className="bg-white rounded-2xl border border-vital-ink/5 shadow-sm p-5 text-center">
-                <p className={`font-mono text-3xl font-semibold ${riskColorClass(stats.latestStrokeCategory, 'text-violet-500')}`}>
-                  {stats.latestStroke}%
-                </p>
-                <p className="font-body text-xs text-vital-ink/40 mt-1">Last Stroke</p>
-              </div>
-            )}
           </div>
         )}
 
         <h2 className="font-display text-xl font-semibold text-vital-ink mb-1">{t.dashboard.question}</h2>
         <p className="font-body text-vital-ink/50 mb-8">{t.dashboard.subtitle}</p>
 
-        <div className="grid md:grid-cols-3 gap-5 mb-8">
+        <div className="grid md:grid-cols-2 gap-5 mb-8">
           <Link
             to="/check"
             className="group relative bg-white rounded-2xl p-6 shadow-sm border border-vital-ink/5
@@ -218,32 +207,11 @@ function Dashboard() {
                             flex items-center justify-center shadow-md shadow-vital-coral/30 mb-5">
               <Heart className="text-white" size={22} />
             </div>
-            <h3 className="font-display text-lg font-semibold text-vital-ink mb-2">Heart Disease Check</h3>
+            <h3 className="font-display text-lg font-semibold text-vital-ink mb-2">Heart Disease Risk Check</h3>
             <p className="font-body text-sm text-vital-ink/50 mb-5 leading-relaxed">
               Estimate cardiovascular risk using cholesterol, smoking history, and more.
             </p>
             <div className="flex items-center gap-1.5 text-vital-coral font-body text-sm font-medium">
-              {t.dashboard.startCheck}
-              <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-            </div>
-          </Link>
-
-          <Link
-            to="/check-stroke"
-            className="group relative bg-white rounded-2xl p-6 shadow-sm border border-vital-ink/5
-                       hover:shadow-2xl hover:shadow-violet-500/15 hover:-translate-y-1.5 hover:border-violet-500/30
-                       transition-all duration-300 overflow-hidden"
-          >
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-violet-600 to-indigo-400" />
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600
-                            flex items-center justify-center shadow-md shadow-violet-600/30 mb-5">
-              <Brain className="text-white" size={22} />
-            </div>
-            <h3 className="font-display text-lg font-semibold text-vital-ink mb-2">Stroke Risk Check</h3>
-            <p className="font-body text-sm text-vital-ink/50 mb-5 leading-relaxed">
-              Evaluate cerebrovascular stroke risk from blood pressure, age, and clinical markers.
-            </p>
-            <div className="flex items-center gap-1.5 text-violet-500 font-body text-sm font-medium">
               {t.dashboard.startCheck}
               <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
             </div>

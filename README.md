@@ -372,7 +372,7 @@ npm run dev
 ## 🗺️ Roadmap
 
 - [x] 📊 Historical trend charts with Recharts visualization
-- [x] 🫁 Stroke risk model (alongside Diabetes & Heart Disease)
+- [ ] 🫁 Lung disease & stroke risk models
 - [x] 🤖 Personalized lifestyle recommendations & 7-day preventive plan
 - [ ] 🔔 Email / SMS risk alert notifications
 - [ ] 📱 React Native mobile app

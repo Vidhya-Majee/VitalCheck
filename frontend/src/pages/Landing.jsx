@@ -51,8 +51,8 @@ const features = [
   },
   {
     icon: Heart,
-    title: 'Heart & Stroke Check',
-    desc: 'Evaluate cardiovascular and stroke risk with clinical indicators',
+    title: 'Heart Disease Check',
+    desc: 'Evaluate cardiovascular risk with the same clinical markers',
     color: 'text-vital-coral',
     bg: 'bg-vital-coral/10',
   },
@@ -133,8 +133,8 @@ function Landing() {
             Know your risk.<br />Before it knows you.
           </h1>
           <p className="font-body text-white/60 text-lg md:text-xl max-w-2xl mx-auto mb-10">
-            AI-powered screening for diabetes, heart disease, and stroke. Instant results, backed by
-            real clinical data.
+            AI-powered screening for diabetes and heart disease. Instant results, backed by real
+            clinical data.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-12">

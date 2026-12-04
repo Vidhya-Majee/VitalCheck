@@ -23,7 +23,7 @@ class FlaskApiTests(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         data = res.get_json()
         self.assertEqual(data['status'], 'ok')
-        self.assertIn('stroke', data['models'])
+        self.assertEqual(data['models'], ['diabetes', 'heart'])
 
     def test_predict_diabetes_success(self):
         payload = {**SAMPLE_BASE, 'Stroke': 0, 'HeartDiseaseorAttack': 0}
@@ -43,16 +43,8 @@ class FlaskApiTests(unittest.TestCase):
         self.assertIn('probability', data)
         self.assertEqual(len(data['featureImportance']), 5)
 
-    def test_predict_stroke_success(self):
-        payload = {**SAMPLE_BASE, 'HeartDiseaseorAttack': 0, 'Diabetes': 0}
-        res = self.client.post('/predict/stroke', json=payload)
-        self.assertEqual(res.status_code, 200)
-        data = res.get_json()
-        self.assertIn('probability', data)
-        self.assertEqual(len(data['featureImportance']), 5)
-
     def test_missing_fields_returns_400(self):
-        res = self.client.post('/predict/stroke', json={'BMI': 25})
+        res = self.client.post('/predict/heart', json={'BMI': 25})
         self.assertEqual(res.status_code, 400)
         self.assertIn('Missing required fields', res.get_json()['error'])
 

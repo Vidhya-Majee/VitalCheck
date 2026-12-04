@@ -1,7 +1,7 @@
 const axios = require('axios');
 const HealthRecord = require('../models/HealthRecord');
 
-const SUPPORTED_DISEASES = ['diabetes', 'heart', 'stroke'];
+const SUPPORTED_DISEASES = ['diabetes', 'heart'];
 
 function buildRuleBasedCoachPlan({ diseaseType, category, inputData }) {
   const plan = [];
@@ -48,7 +48,7 @@ exports.submitHealthData = async (req, res) => {
     }
 
     if (!SUPPORTED_DISEASES.includes(diseaseType)) {
-      return res.status(400).json({ error: 'diseaseType must be "diabetes", "heart", or "stroke"' });
+      return res.status(400).json({ error: 'diseaseType must be "diabetes" or "heart"' });
     }
 
     const flaskUrl = `${process.env.FLASK_API_URL}/predict/${diseaseType}`;

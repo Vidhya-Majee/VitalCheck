@@ -3,7 +3,6 @@ import {
   LayoutDashboard,
   Activity,
   Heart,
-  Brain,
   History as HistoryIcon,
   User,
   Sun,
@@ -23,7 +22,6 @@ function TopNav() {
     { to: '/dashboard', label: t.nav.dashboard, Icon: LayoutDashboard },
     { to: '/check', label: t.nav.diabetes, Icon: Activity },
     { to: '/check-heart', label: t.nav.heart, Icon: Heart },
-    { to: '/check-stroke', label: t.nav.stroke, Icon: Brain },
     { to: '/history', label: t.nav.history, Icon: HistoryIcon },
     { to: '/profile', label: t.nav.profile, Icon: User },
   ];

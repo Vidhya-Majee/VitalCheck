@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import {
   Activity,
   Heart,
-  Brain,
   ArrowLeft,
   Weight,
   Droplet,
@@ -66,20 +65,6 @@ const DISEASE_META = {
     extraDefaults: { Diabetes: 0 },
     sampleHighRiskExtra: { Diabetes: 1 },
     sampleHealthyExtra: { Diabetes: 0 },
-  },
-  stroke: {
-    title: 'Stroke Risk Check',
-    pageTitle: 'VitalCheck — Stroke Risk Check',
-    Icon: Brain,
-    headerBg: 'bg-gradient-to-br from-violet-600 to-indigo-700',
-    stepActiveBg: 'bg-violet-600 text-white',
-    barBg: 'bg-violet-600',
-    buttonBg: 'bg-violet-600 shadow-violet-600/25 hover:bg-violet-700',
-    sparkleClass: 'text-violet-500',
-    summaryColor: 'coral',
-    extraDefaults: { HeartDiseaseorAttack: 0, Diabetes: 0 },
-    sampleHighRiskExtra: { HeartDiseaseorAttack: 1, Diabetes: 1 },
-    sampleHealthyExtra: { HeartDiseaseorAttack: 0, Diabetes: 0 },
   },
 };
 
@@ -158,7 +143,6 @@ function ScreeningForm({ diseaseType }) {
     { label: 'High Blood Pressure', active: formData.HighBP === 1 },
     { label: 'High Cholesterol', active: formData.HighChol === 1 },
     ...(diseaseType !== 'diabetes' ? [{ label: 'Has Diabetes', active: formData.Diabetes === 1 }] : []),
-    ...(diseaseType === 'stroke' ? [{ label: 'Heart Disease History', active: formData.HeartDiseaseorAttack === 1 }] : []),
     { label: 'Smoker', active: formData.Smoker === 1 },
     { label: 'Not Physically Active', active: formData.PhysActivity === 0 },
     { label: 'BMI 30+ (Obese range)', active: formData.BMI >= 30 },
@@ -350,9 +334,7 @@ function ScreeningForm({ diseaseType }) {
                       {diseaseType !== 'diabetes' && (
                         <YesNoToggle label="Have Diabetes?" name="Diabetes" value={formData.Diabetes} onChange={handleChange} icon={HeartPulse} />
                       )}
-                      {diseaseType !== 'stroke' && (
-                        <YesNoToggle label="Had a Stroke?" name="Stroke" value={formData.Stroke} onChange={handleChange} />
-                      )}
+                      <YesNoToggle label="Had a Stroke?" name="Stroke" value={formData.Stroke} onChange={handleChange} />
                       {diseaseType !== 'heart' && (
                         <YesNoToggle label="Heart Disease or Attack?" name="HeartDiseaseorAttack" value={formData.HeartDiseaseorAttack} onChange={handleChange} icon={HeartPulse} />
                       )}

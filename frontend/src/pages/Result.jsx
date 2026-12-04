@@ -8,7 +8,6 @@ import {
   Download,
   Activity,
   Heart,
-  Brain,
   TrendingUp,
   TrendingDown,
   Minus,
@@ -373,17 +372,6 @@ const DISEASE_THEMES = {
     pulseColor: '#FF6B5E',
     brandAccent: '#FF6B5E',
   },
-  stroke: {
-    title: 'Stroke Risk Assessment',
-    shortName: 'Stroke',
-    badge: 'Cerebrovascular Screening',
-    Icon: Brain,
-    retakePath: '/check-stroke',
-    retakeLabel: 'Retake Stroke Check',
-    themeGradient: 'linear-gradient(135deg, #0B3D3A 0%, #312E81 55%, #6D28D9 100%)',
-    pulseColor: '#A78BFA',
-    brandAccent: '#8B5CF6',
-  },
 };
 
 function Result() {
@@ -529,11 +517,18 @@ function Result() {
         text: 'Adding non-starchy vegetables and whole fruits helps stabilize blood sugar and improves insulin sensitivity.',
       });
     }
-    if ((diseaseType === 'heart' || diseaseType === 'stroke') && inputData.Diabetes === 1) {
+    if (diseaseType === 'heart' && inputData.Diabetes === 1) {
       tips.push({
         icon: '🩺',
         title: 'Glycemic Control',
-        text: 'Keeping blood sugar well managed lowers long-term stress on blood vessels and reduces heart and stroke risk.',
+        text: 'Keeping blood sugar well managed lowers long-term stress on blood vessels and reduces cardiovascular risk.',
+      });
+    }
+    if (diseaseType === 'heart' && inputData.Stroke === 1) {
+      tips.push({
+        icon: '🧠',
+        title: 'Stroke History',
+        text: 'A prior stroke significantly increases heart disease risk. Work closely with your cardiologist.',
       });
     }
   }

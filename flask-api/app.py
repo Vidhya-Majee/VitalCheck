@@ -23,9 +23,6 @@ diabetes_scaler = joblib.load(os.path.join(MODELS_DIR, 'diabetes_scaler.pkl'))
 heart_model = joblib.load(os.path.join(MODELS_DIR, 'heart_model.pkl'))
 heart_scaler = joblib.load(os.path.join(MODELS_DIR, 'heart_scaler.pkl'))
 
-stroke_model = joblib.load(os.path.join(MODELS_DIR, 'stroke_model.pkl'))
-stroke_scaler = joblib.load(os.path.join(MODELS_DIR, 'stroke_scaler.pkl'))
-
 with open(os.path.join(MODELS_DIR, 'age_baselines.json'), 'r', encoding='utf-8') as f:
     AGE_BASELINES = json.load(f)
 
@@ -40,13 +37,6 @@ DIABETES_FIELDS = [
 
 HEART_FIELDS = [
     'HighBP', 'HighChol', 'CholCheck', 'BMI', 'Smoker', 'Stroke',
-    'Diabetes', 'PhysActivity', 'Fruits', 'Veggies',
-    'HvyAlcoholConsump', 'AnyHealthcare', 'NoDocbcCost', 'GenHlth',
-    'MentHlth', 'PhysHlth', 'DiffWalk', 'Sex', 'Age', 'Education', 'Income'
-]
-
-STROKE_FIELDS = [
-    'HighBP', 'HighChol', 'CholCheck', 'BMI', 'Smoker', 'HeartDiseaseorAttack',
     'Diabetes', 'PhysActivity', 'Fruits', 'Veggies',
     'HvyAlcoholConsump', 'AnyHealthcare', 'NoDocbcCost', 'GenHlth',
     'MentHlth', 'PhysHlth', 'DiffWalk', 'Sex', 'Age', 'Education', 'Income'
@@ -157,7 +147,7 @@ def run_prediction(disease_key, model, scaler, field_names, data):
 
 @app.route('/health', methods=['GET'])
 def health_check():
-    return jsonify({"status": "ok", "message": "Flask API is running", "models": ["diabetes", "heart", "stroke"]})
+    return jsonify({"status": "ok", "message": "Flask API is running", "models": ["diabetes", "heart"]})
 
 
 @app.route('/predict/diabetes', methods=['POST'])
@@ -168,11 +158,6 @@ def predict_diabetes():
 @app.route('/predict/heart', methods=['POST'])
 def predict_heart():
     return run_prediction('heart', heart_model, heart_scaler, HEART_FIELDS, request.get_json())
-
-
-@app.route('/predict/stroke', methods=['POST'])
-def predict_stroke():
-    return run_prediction('stroke', stroke_model, stroke_scaler, STROKE_FIELDS, request.get_json())
 
 
 if __name__ == '__main__':
