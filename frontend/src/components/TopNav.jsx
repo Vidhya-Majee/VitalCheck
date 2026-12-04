@@ -17,6 +17,8 @@ function TopNav() {
   const navigate = useNavigate();
   const { dark, toggle } = useTheme();
   const { lang, toggleLang, t } = useLanguage();
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const guestRemaining = user?.isGuest ? Math.max(0, 1 - (user.guestChecksUsed || 0)) : null;
 
   const links = [
     { to: '/dashboard', label: t.nav.dashboard, Icon: LayoutDashboard },
@@ -59,6 +61,18 @@ function TopNav() {
         </nav>
 
         <div className="flex items-center gap-1.5">
+          {user?.isGuest && (
+            <Link
+              to="/signup"
+              className={`hidden sm:inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold px-2.5 py-1.5 rounded-lg border transition-all ${
+                guestRemaining > 0
+                  ? 'bg-vital-teal/15 text-vital-teal border-vital-teal/30 hover:bg-vital-teal/25'
+                  : 'bg-vital-coral/15 text-vital-coral border-vital-coral/30 hover:bg-vital-coral/25'
+              }`}
+            >
+              Guest: {guestRemaining} left
+            </Link>
+          )}
           <button
             type="button"
             onClick={toggleLang}

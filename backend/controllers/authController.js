@@ -7,6 +7,8 @@ const formatUser = (user) => ({
   id: user._id,
   name: user.name,
   email: user.email,
+  isGuest: Boolean(user.isGuest),
+  guestChecksUsed: user.guestChecksUsed || 0,
   profile: user.profile || {},
 });
 
@@ -72,71 +74,66 @@ exports.login = async (req, res) => {
   }
 };
 
-// 1-Click Guest Demo Login
+// 1-Click Guest Demo Login (1 free screening per guest)
 exports.demoLogin = async (req, res) => {
   try {
-    const demoEmail = 'demo@vitalcheck.app';
-    let user = await User.findOne({ email: demoEmail });
+    const { guestId } = req.body || {};
+    let user = null;
+
+    if (guestId) {
+      user = await User.findOne({ _id: guestId, isGuest: true }).catch(() => null);
+    }
 
     if (!user) {
-      const hashedPassword = await bcrypt.hash('VitalCheckDemo#2026', 10);
+      const uniqueSuffix = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const guestEmail = `guest-${uniqueSuffix}@demo.vitalcheck.app`;
+      const hashedPassword = await bcrypt.hash(`GuestDemo#${uniqueSuffix}`, 10);
       user = new User({
-        name: 'Demo Guest',
-        email: demoEmail,
+        name: 'Guest Explorer',
+        email: guestEmail,
         password: hashedPassword,
+        isGuest: true,
+        guestChecksUsed: 0,
         profile: {
-          ageBracket: 6,
+          ageBracket: 5,
           sex: 1,
-          heightCm: 174,
-          weightKg: 78,
+          heightCm: 172,
+          weightKg: 74,
           targetBmi: 24,
           weeklyExerciseGoal: 150,
           reminderFrequency: 'monthly',
         },
       });
       await user.save();
-    }
 
-    const existingCount = await HealthRecord.countDocuments({ userId: user._id });
-    if (existingCount === 0) {
       const now = Date.now();
       const baseSample = {
-        HighBP: 0, HighChol: 0, CholCheck: 1, BMI: 26, Smoker: 0,
+        HighBP: 0, HighChol: 0, CholCheck: 1, BMI: 25, Smoker: 0,
         Stroke: 0, HeartDiseaseorAttack: 0, Diabetes: 0, PhysActivity: 1,
         Fruits: 1, Veggies: 1, HvyAlcoholConsump: 0, AnyHealthcare: 1,
-        NoDocbcCost: 0, GenHlth: 2, MentHlth: 2, PhysHlth: 1, DiffWalk: 0,
-        Sex: 1, Age: 6, Education: 5, Income: 6,
+        NoDocbcCost: 0, GenHlth: 2, MentHlth: 1, PhysHlth: 0, DiffWalk: 0,
+        Sex: 1, Age: 5, Education: 5, Income: 6,
       };
       await HealthRecord.insertMany([
         {
           userId: user._id,
           diseaseType: 'diabetes',
-          inputData: { ...baseSample, BMI: 31, PhysActivity: 0, HighBP: 1, GenHlth: 3 },
+          inputData: { ...baseSample, BMI: 29, PhysActivity: 0, HighBP: 1, GenHlth: 3 },
           prediction: 1,
-          probability: 0.68,
-          category: 'High Risk',
-          baselineRisk: 10.4,
-          createdAt: new Date(now - 14 * 86400000),
+          probability: 0.54,
+          category: 'Moderate Risk',
+          baselineRisk: 7.5,
+          createdAt: new Date(now - 10 * 86400000),
         },
         {
           userId: user._id,
           diseaseType: 'heart',
-          inputData: { ...baseSample, BMI: 27, HighChol: 1 },
-          prediction: 1,
-          probability: 0.42,
-          category: 'Moderate Risk',
-          baselineRisk: 3.6,
-          createdAt: new Date(now - 7 * 86400000),
-        },
-        {
-          userId: user._id,
-          diseaseType: 'diabetes',
           inputData: { ...baseSample, BMI: 24, PhysActivity: 1, HighBP: 0, GenHlth: 2 },
           prediction: 0,
-          probability: 0.24,
+          probability: 0.19,
           category: 'Low Risk',
-          baselineRisk: 10.4,
-          createdAt: new Date(now - 2 * 86400000),
+          baselineRisk: 2.2,
+          createdAt: new Date(now - 3 * 86400000),
         },
       ]);
     }

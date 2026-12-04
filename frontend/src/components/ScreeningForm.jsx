@@ -98,6 +98,8 @@ function ScreeningForm({ diseaseType }) {
   const slowServer = useSlowLoading(loading);
 
   const [formData, setFormData] = useState(() => getInitialWithProfile(diseaseType));
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const guestExhausted = Boolean(currentUser?.isGuest && (currentUser?.guestChecksUsed || 0) >= 1);
 
   useEffect(() => {
     document.title = meta.pageTitle;
@@ -131,8 +133,16 @@ function ScreeningForm({ diseaseType }) {
         diseaseType,
         inputData: formData,
       });
+      if (res.data.guestChecksUsed !== undefined) {
+        const updatedUser = { ...currentUser, guestChecksUsed: res.data.guestChecksUsed };
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+      }
       navigate('/result', { state: { result: res.data.result, inputData: formData, diseaseType } });
     } catch (err) {
+      if (err.response?.data?.code === 'GUEST_LIMIT_REACHED') {
+        const updatedUser = { ...currentUser, guestChecksUsed: 1 };
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+      }
       setError(err.response?.data?.error || 'Something went wrong');
     } finally {
       setLoading(false);
@@ -148,6 +158,46 @@ function ScreeningForm({ diseaseType }) {
     { label: 'BMI 30+ (Obese range)', active: formData.BMI >= 30 },
     { label: 'General Health rated Poor', active: formData.GenHlth >= 4 },
   ];
+
+  if (guestExhausted) {
+    return (
+      <PageBackground>
+        <TopNav />
+        <div className="min-h-[80vh] flex items-center justify-center px-4 py-10">
+          <div className="bg-white rounded-3xl shadow-lg border border-vital-ink/5 p-8 text-center max-w-md animate-fade-up">
+            <div className="w-14 h-14 rounded-2xl bg-vital-coral/12 flex items-center justify-center mx-auto mb-4">
+              <Sparkles className="text-vital-coral" size={26} />
+            </div>
+            <h2 className="font-display text-2xl font-semibold text-vital-ink mb-2">
+              Guest Demo Check Used (1/1)
+            </h2>
+            <p className="font-body text-sm text-vital-ink/55 mb-6 leading-relaxed">
+              Guest demo accounts include 1 free screening. Create a free VitalCheck account to run unlimited
+              diabetes and heart disease checks and save your full health history.
+            </p>
+            <div className="space-y-2.5">
+              <Link
+                to="/signup"
+                onClick={() => {
+                  localStorage.removeItem('token');
+                  localStorage.removeItem('user');
+                }}
+                className="block w-full bg-vital-deep text-white font-body font-medium py-3 rounded-xl hover:bg-vital-deep/90 transition-all"
+              >
+                Create Free Account
+              </Link>
+              <Link
+                to="/history"
+                className="block w-full bg-vital-ink/5 text-vital-ink font-body font-medium py-3 rounded-xl hover:bg-vital-ink/10 transition-all"
+              >
+                View Your Demo History
+              </Link>
+            </div>
+          </div>
+        </div>
+      </PageBackground>
+    );
+  }
 
   return (
     <PageBackground>

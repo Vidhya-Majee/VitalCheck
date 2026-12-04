@@ -119,6 +119,32 @@ function Dashboard() {
 
       {/* Main content */}
       <div className="max-w-5xl mx-auto px-6 py-10">
+        {user?.isGuest && (
+          <div
+            className={`mb-6 rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-3 border ${
+              (user.guestChecksUsed || 0) >= 1
+                ? 'bg-vital-coral/10 border-vital-coral/25'
+                : 'bg-vital-teal/10 border-vital-teal/25'
+            }`}
+          >
+            <p className="font-body text-sm text-vital-ink">
+              {(user.guestChecksUsed || 0) >= 1
+                ? 'Guest Demo limit reached (1/1 screening used). Sign up free for unlimited screenings.'
+                : 'Guest Demo Mode — You have 1 free screening available. Choose Diabetes or Heart check below.'}
+            </p>
+            <Link
+              to="/signup"
+              onClick={() => {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+              }}
+              className="font-body text-xs font-semibold text-white bg-vital-deep px-4 py-2 rounded-xl hover:bg-vital-deep/90 transition-all"
+            >
+              Sign Up Free
+            </Link>
+          </div>
+        )}
+
         {reminderDue && (
           <div className="mb-6 bg-amber-500/10 border border-amber-500/25 rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">

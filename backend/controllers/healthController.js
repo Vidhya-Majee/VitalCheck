@@ -1,5 +1,6 @@
 const axios = require('axios');
 const HealthRecord = require('../models/HealthRecord');
+const User = require('../models/User');
 
 const SUPPORTED_DISEASES = ['diabetes', 'heart'];
 
@@ -51,6 +52,17 @@ exports.submitHealthData = async (req, res) => {
       return res.status(400).json({ error: 'diseaseType must be "diabetes" or "heart"' });
     }
 
+    let user = null;
+    if (save !== false && req.userId) {
+      user = await User.findById(req.userId);
+      if (user?.isGuest && (user.guestChecksUsed || 0) >= 1) {
+        return res.status(403).json({
+          error: 'Guest demo allows only 1 screening. Please create a free account to check again.',
+          code: 'GUEST_LIMIT_REACHED',
+        });
+      }
+    }
+
     const flaskUrl = `${process.env.FLASK_API_URL}/predict/${diseaseType}`;
     const flaskResponse = await axios.post(flaskUrl, inputData);
 
@@ -69,10 +81,16 @@ exports.submitHealthData = async (req, res) => {
         baselineRisk: baselineRisk ?? null,
       });
       await savedRecord.save();
+
+      if (user?.isGuest) {
+        user.guestChecksUsed = (user.guestChecksUsed || 0) + 1;
+        await user.save();
+      }
     }
 
     res.status(save !== false ? 201 : 200).json({
       message: save !== false ? 'Prediction saved successfully' : 'Simulation complete',
+      guestChecksUsed: user?.isGuest ? user.guestChecksUsed : undefined,
       result: {
         _id: savedRecord?._id,
         prediction,

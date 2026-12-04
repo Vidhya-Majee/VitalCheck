@@ -14,6 +14,14 @@ const userSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  isGuest: {
+    type: Boolean,
+    default: false,
+  },
+  guestChecksUsed: {
+    type: Number,
+    default: 0,
+  },
   profile: {
     ageBracket: { type: Number, min: 1, max: 13, default: 5 },
     sex: { type: Number, min: 0, max: 1, default: 1 },

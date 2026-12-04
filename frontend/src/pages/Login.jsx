@@ -19,10 +19,18 @@ function Login() {
     setError('');
     setDemoLoading(true);
     try {
-      const res = await api.post('/auth/demo');
+      const existingGuestId = localStorage.getItem('vitalcheck_guest_id');
+      const res = await api.post('/auth/demo', existingGuestId ? { guestId: existingGuestId } : {});
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
-      toast.success('Signed in as Demo Guest ✨');
+      if (res.data.user?.id) {
+        localStorage.setItem('vitalcheck_guest_id', res.data.user.id);
+      }
+      toast.success(
+        (res.data.user?.guestChecksUsed || 0) >= 1
+          ? 'Welcome back! Guest demo check already used — sign up for unlimited checks.'
+          : 'Signed in as Guest! You have 1 free screening ✨'
+      );
       navigate('/dashboard');
     } catch (err) {
       const msg = err.response?.data?.error || 'Could not start demo session';
@@ -211,7 +219,7 @@ function Login() {
                          transition-all disabled:opacity-60"
             >
               <Sparkles size={16} className="text-vital-teal" />
-              {demoLoading ? 'Starting Demo...' : 'Try Guest Demo (1-Click)'}
+              {demoLoading ? 'Starting Demo...' : 'Try Guest Demo (1 Free Check)'}
             </button>
             {slowServer && (
               <p className="font-body text-xs text-center text-vital-ink/50">
